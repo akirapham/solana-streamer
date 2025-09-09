@@ -45,7 +45,7 @@ async fn test_grpc() -> Result<(), Box<dyn std::error::Error>> {
     let account_filter = AccountFilter { account: vec![nonce_account], owner: vec![] };
 
     // Event filtering
-    let event_type_filter = Some(EventTypeFilter { include: vec![EventType::AccountNonce] });
+    let event_type_filter = Some(EventTypeFilter { include: vec![EventType::NonceAccount] });
 
     println!("Starting to listen for events, press Ctrl+C to stop...");
     println!("Starting subscription...");
