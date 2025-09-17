@@ -104,9 +104,11 @@ impl StreamClientConfig {
     pub fn low_latency() -> Self {
         Self {
             connection: ConnectionConfig::default(),
-            backpressure: BackpressureConfig { permits: 4000, strategy: BackpressureStrategy::Block },
+            backpressure: BackpressureConfig {
+                permits: 4000,
+                strategy: BackpressureStrategy::Block,
+            },
             enable_metrics: false,
         }
     }
-
 }

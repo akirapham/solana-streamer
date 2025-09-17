@@ -82,6 +82,15 @@ impl Default for AccountPubkeyCache {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct SimplifiedTokenBalance {
+    pub account_index: u32,
+    pub mint: String,
+    pub amount: u64,
+}
+
+pub type PubkeyData = [u8; 32];
+
 /// 内联指令事件解析器
 pub type InnerInstructionEventParser =
     fn(data: &[u8], metadata: EventMetadata) -> Option<Box<dyn UnifiedEvent>>;
@@ -199,14 +208,14 @@ impl EventParser {
         slot: Option<u64>,
         block_time: Option<Timestamp>,
         recv_us: i64,
-        accounts: &[Pubkey],
+        accounts: &mut Vec<Pubkey>,
         inner_instructions: &[yellowstone_grpc_proto::prelude::InnerInstructions],
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<Vec<Box<dyn UnifiedEvent>>> {
         // 获取交易的指令和账户
-        let mut accounts = accounts.to_vec();
+        // let mut accounts = accounts.to_vec();
+        let mut all_events: Vec<Box<dyn UnifiedEvent>> = vec![];
         // 检查交易中是否包含程序
         let has_program = accounts.iter().any(|account| self.should_handle(account));
         if has_program {
@@ -224,7 +233,7 @@ impl EventParser {
                         let inner_instructions = inner_instructions
                             .iter()
                             .find(|inner_instruction| inner_instruction.index == index as u32);
-                        self.parse_events_from_grpc_instruction(
+                        let mut instruction_events = self.parse_events_from_grpc_instruction(
                             instruction,
                             &accounts,
                             signature,
@@ -236,8 +245,8 @@ impl EventParser {
                             bot_wallet,
                             transaction_index,
                             inner_instructions,
-                            Arc::clone(&callback),
                         )?;
+                        all_events.append(&mut instruction_events);
 
                         // Immediately process inner instructions for correct ordering
                         if let Some(inner_instructions) = inner_instructions {
@@ -252,7 +261,7 @@ impl EventParser {
                                         accounts: inner_accounts.to_vec(),
                                         data: data.to_vec(),
                                     };
-                                self.parse_events_from_grpc_instruction(
+                                let mut inner_events = self.parse_events_from_grpc_instruction(
                                     &instruction,
                                     &accounts,
                                     signature,
@@ -264,15 +273,15 @@ impl EventParser {
                                     bot_wallet,
                                     transaction_index,
                                     Some(&inner_instructions),
-                                    Arc::clone(&callback),
                                 )?;
+                                all_events.append(&mut inner_events);
                             }
                         }
                     }
                 }
             }
         }
-        Ok(())
+        Ok(all_events)
     }
 
     /// 从VersionedTransaction中解析指令事件的通用方法
@@ -288,7 +297,7 @@ impl EventParser {
         inner_instructions: &[InnerInstructions],
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<dyn for<'a> Fn(Vec<&'a Box<dyn UnifiedEvent>>) + Send + Sync>,
     ) -> anyhow::Result<()> {
         // 获取交易的指令和账户
         let compiled_instructions = transaction.message.instructions();
@@ -363,11 +372,21 @@ impl EventParser {
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
         inner_instructions: &[InnerInstructions],
-        callback: Arc<dyn Fn(Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<
+            dyn Fn(
+                    Vec<Box<dyn UnifiedEvent>>,
+                    Vec<PubkeyData>,
+                    Vec<u64>,
+                    Vec<SimplifiedTokenBalance>,
+                ) + Send
+                + Sync,
+        >,
     ) -> anyhow::Result<()> {
         // 创建适配器回调，将所有权回调转换为引用回调
-        let adapter_callback = Arc::new(move |event: &Box<dyn UnifiedEvent>| {
-            callback(event.clone_boxed());
+        let adapter_callback = Arc::new(move |events: Vec<&Box<dyn UnifiedEvent>>| {
+            let cloned_events: Vec<Box<dyn UnifiedEvent>> =
+                events.into_iter().map(|e| e.clone_boxed()).collect();
+            callback(cloned_events, vec![], vec![], vec![]);
         });
         self.parse_versioned_transaction(
             &versioned_tx,
@@ -394,7 +413,7 @@ impl EventParser {
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
         inner_instructions: &[InnerInstructions],
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<dyn for<'a> Fn(Vec<&'a Box<dyn UnifiedEvent>>) + Send + Sync>,
     ) -> anyhow::Result<()> {
         let accounts: Vec<Pubkey> = versioned_tx.message.static_account_keys().to_vec();
         self.parse_instruction_events_from_versioned_transaction(
@@ -422,24 +441,37 @@ impl EventParser {
         recv_us: i64,
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
-        callback: Arc<dyn Fn(Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<
+            dyn Fn(
+                    Vec<Box<dyn UnifiedEvent>>,
+                    Vec<PubkeyData>,
+                    Vec<u64>,
+                    Vec<SimplifiedTokenBalance>,
+                ) + Send
+                + Sync,
+        >,
     ) -> anyhow::Result<()> {
-        // 创建适配器回调，将所有权回调转换为引用回调
-        let adapter_callback = Arc::new(move |event: &Box<dyn UnifiedEvent>| {
-            callback(event.clone_boxed());
-        });
         // 调用原始方法
-        self.parse_grpc_transaction(
-            grpc_tx,
-            signature,
-            slot,
-            block_time,
-            recv_us,
-            bot_wallet,
-            transaction_index,
-            adapter_callback,
-        )
-        .await
+        let ret = self
+            .parse_grpc_transaction(
+                grpc_tx,
+                signature,
+                slot,
+                block_time,
+                recv_us,
+                bot_wallet,
+                transaction_index,
+            )
+            .await;
+        if let Ok((events, accounts, post_balances, post_token_balances)) = ret {
+            if !events.is_empty() {
+                // convert accounts to PubkeyData
+                let accounts_data: Vec<PubkeyData> =
+                    accounts.iter().map(|pk| pk.to_bytes()).collect();
+                callback(events, accounts_data, post_balances, post_token_balances);
+            }
+        }
+        Ok(())
     }
 
     async fn parse_grpc_transaction(
@@ -451,8 +483,16 @@ impl EventParser {
         recv_us: i64,
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<(
+        Vec<Box<dyn UnifiedEvent>>,
+        Vec<Pubkey>,
+        Vec<u64>,
+        Vec<SimplifiedTokenBalance>,
+    )> {
+        let mut all_events = vec![];
+        let mut accounts: Vec<Pubkey> = vec![];
+        let mut post_balances: Vec<u64> = vec![];
+        let mut post_token_balances: Vec<SimplifiedTokenBalance> = vec![];
         if let Some(transition) = grpc_tx.transaction {
             if let Some(message) = &transition.message {
                 let mut address_table_lookups: Vec<Vec<u8>> = vec![];
@@ -470,6 +510,18 @@ impl EventParser {
                     address_table_lookups.extend(
                         loaded_writable_addresses.into_iter().chain(loaded_readonly_addresses),
                     );
+                    post_balances = meta.post_balances;
+                    post_token_balances = meta
+                        .post_token_balances
+                        .into_iter()
+                        .map(|tb| SimplifiedTokenBalance {
+                            account_index: tb.account_index,
+                            mint: tb.mint,
+                            amount: tb
+                                .ui_token_amount
+                                .map_or(0, |uta| uta.amount.parse().unwrap_or(0)),
+                        })
+                        .collect();
                 }
 
                 let mut accounts_bytes: Vec<Vec<u8>> =
@@ -477,7 +529,7 @@ impl EventParser {
                 accounts_bytes.extend_from_slice(&message.account_keys);
                 accounts_bytes.extend(address_table_lookups);
                 // 转换为 Pubkey
-                let accounts: Vec<Pubkey> = accounts_bytes
+                let mut parsed_accounts: Vec<Pubkey> = accounts_bytes
                     .iter()
                     .filter_map(|account| {
                         if account.len() == 32 {
@@ -487,35 +539,37 @@ impl EventParser {
                         }
                     })
                     .collect();
+                accounts.append(&mut parsed_accounts);
                 // 使用 Arc 包装共享数据，避免不必要的克隆
-                let accounts_arc = Arc::new(accounts);
+                // let accounts_arc = Arc::new(accounts);
                 let inner_instructions_arc = Arc::new(inner_instructions);
                 // 解析指令事件
                 let instructions = &message.instructions;
-                self.parse_instruction_events_from_grpc_transaction(
-                    &instructions,
-                    signature,
-                    slot,
-                    block_time,
-                    recv_us,
-                    &accounts_arc,
-                    &inner_instructions_arc,
-                    bot_wallet,
-                    transaction_index,
-                    callback.clone(),
-                )
-                .await?;
+                let mut ix_events = self
+                    .parse_instruction_events_from_grpc_transaction(
+                        &instructions,
+                        signature,
+                        slot,
+                        block_time,
+                        recv_us,
+                        &mut accounts,
+                        &inner_instructions_arc,
+                        bot_wallet,
+                        transaction_index,
+                    )
+                    .await?;
+                all_events.append(&mut ix_events);
             }
         }
 
-        Ok(())
+        Ok((all_events, accounts, post_balances, post_token_balances))
     }
 
     pub async fn parse_encoded_confirmed_transaction_with_status_meta(
         &self,
         signature: Signature,
         transaction: EncodedConfirmedTransactionWithStatusMeta,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<dyn for<'a> Fn(Vec<&'a Box<dyn UnifiedEvent>>) + Send + Sync>,
     ) -> anyhow::Result<()> {
         let versioned_tx = match transaction.transaction.transaction.decode() {
             Some(tx) => tx,
@@ -810,7 +864,7 @@ impl EventParser {
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
         inner_instructions: Option<&InnerInstructions>,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
+        callback: Arc<dyn for<'a> Fn(Vec<&'a Box<dyn UnifiedEvent>>) + Send + Sync>,
     ) -> anyhow::Result<()> {
         let program_id = accounts[instruction.program_id_index as usize];
         if !self.should_handle(&program_id) {
@@ -928,7 +982,7 @@ impl EventParser {
             // 设置处理时间（使用高性能时钟）
             event.set_handle_us(elapsed_micros_since(recv_us));
             event = process_event(event, bot_wallet);
-            callback(&event);
+            callback(vec![&event]);
         }
         Ok(())
     }
@@ -949,12 +1003,14 @@ impl EventParser {
         bot_wallet: Option<Pubkey>,
         transaction_index: Option<u64>,
         inner_instructions: Option<&yellowstone_grpc_proto::prelude::InnerInstructions>,
-        callback: Arc<dyn for<'a> Fn(&'a Box<dyn UnifiedEvent>) + Send + Sync>,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<Vec<Box<dyn UnifiedEvent>>> {
         let program_id = accounts[instruction.program_id_index as usize];
         if !self.should_handle(&program_id) {
-            return Ok(());
+            return Ok(vec![]);
         }
+
+        let mut return_events: Vec<Box<dyn UnifiedEvent>> = vec![];
+
         // 一维化并行处理：将所有 (discriminator, config) 组合展开并行处理
         let all_processing_params: Vec<_> = self
             .instruction_configs
@@ -974,7 +1030,7 @@ impl EventParser {
 
         // Use SIMD-optimized account indices validation (只需检查一次)
         if !SimdUtils::validate_account_indices_simd(&instruction.accounts, accounts.len()) {
-            return Ok(());
+            return Ok(vec![]);
         }
 
         // 使用缓存构建账户公钥列表，避免重复分配 (只需构建一次)
@@ -1067,9 +1123,9 @@ impl EventParser {
             // 设置处理时间（使用高性能时钟）
             event.set_handle_us(elapsed_micros_since(recv_us));
             event = process_event(event, bot_wallet);
-            callback(&event);
+            return_events.push(event);
         }
-        Ok(())
+        Ok(return_events)
     }
 
     fn should_handle(&self, program_id: &Pubkey) -> bool {

@@ -3,6 +3,7 @@ use crate::streaming::common::{
     EventProcessor, MetricsManager, PerformanceMetrics, StreamClientConfig, SubscriptionHandle,
 };
 use crate::streaming::event_parser::common::filter::EventTypeFilter;
+use crate::streaming::event_parser::core::event_parser::{PubkeyData, SimplifiedTokenBalance};
 use crate::streaming::event_parser::{Protocol, UnifiedEvent};
 use crate::streaming::grpc::pool::factory;
 use crate::streaming::grpc::{EventPretty, SubscriptionManager};
@@ -171,7 +172,10 @@ impl YellowstoneGrpc {
         callback: F,
     ) -> AnyResult<()>
     where
-        F: Fn(Box<dyn UnifiedEvent>) + Send + Sync + 'static,
+        F: Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
+            + Send
+            + Sync
+            + 'static,
     {
         *self.event_type_filter.write().await = event_type_filter.clone();
         if self
@@ -196,7 +200,7 @@ impl YellowstoneGrpc {
             .subscribe_with_account_request(account_filter, event_type_filter.as_ref());
 
         // 订阅事件
-        let (mut subscribe_tx, mut stream, subscribe_request) = self
+        let (subscribe_tx, mut stream, subscribe_request) = self
             .subscription_manager
             .subscribe_with_request(transactions, accounts, commitment, event_type_filter.as_ref())
             .await?;

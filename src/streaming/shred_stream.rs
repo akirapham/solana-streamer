@@ -8,6 +8,7 @@ use crate::protos::shredstream::SubscribeEntriesRequest;
 use crate::streaming::common::{EventProcessor, SubscriptionHandle};
 use crate::streaming::event_parser::common::filter::EventTypeFilter;
 use crate::streaming::event_parser::common::high_performance_clock::get_high_perf_clock;
+use crate::streaming::event_parser::core::event_parser::{PubkeyData, SimplifiedTokenBalance};
 use crate::streaming::event_parser::{Protocol, UnifiedEvent};
 use crate::streaming::shred::pool::factory;
 use log::error;
@@ -25,7 +26,10 @@ impl ShredStreamGrpc {
         callback: F,
     ) -> AnyResult<()>
     where
-        F: Fn(Box<dyn UnifiedEvent>) + Send + Sync + 'static,
+        F: Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
+            + Send
+            + Sync
+            + 'static,
     {
         // 如果已有活跃订阅，先停止它
         self.stop().await;

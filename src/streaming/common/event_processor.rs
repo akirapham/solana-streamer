@@ -13,7 +13,9 @@ use crate::streaming::event_parser::common::filter::EventTypeFilter;
 use crate::streaming::event_parser::core::account_event_parser::AccountEventParser;
 use crate::streaming::event_parser::core::common_event_parser::CommonEventParser;
 
-use crate::streaming::event_parser::core::event_parser::EventParser;
+use crate::streaming::event_parser::core::event_parser::{
+    EventParser, PubkeyData, SimplifiedTokenBalance,
+};
 use crate::streaming::event_parser::{core::traits::UnifiedEvent, Protocol};
 use crate::streaming::grpc::{BackpressureConfig, EventPretty};
 use crate::streaming::shred::TransactionWithSlot;
@@ -26,7 +28,17 @@ pub struct EventProcessor {
     pub(crate) parser_cache: OnceCell<Arc<EventParser>>,
     pub(crate) protocols: Vec<Protocol>,
     pub(crate) event_type_filter: Option<EventTypeFilter>,
-    pub(crate) callback: Option<Arc<dyn Fn(Box<dyn UnifiedEvent>) + Send + Sync>>,
+    pub(crate) callback: Option<
+        Arc<
+            dyn Fn(
+                    Vec<Box<dyn UnifiedEvent>>,
+                    Vec<PubkeyData>,
+                    Vec<u64>,
+                    Vec<SimplifiedTokenBalance>,
+                ) + Send
+                + Sync,
+        >,
+    >,
     pub(crate) backpressure_config: BackpressureConfig,
     pub(crate) grpc_queue: Arc<SegQueue<(EventPretty, Option<Pubkey>)>>,
     pub(crate) shred_queue: Arc<SegQueue<(TransactionWithSlot, Option<Pubkey>)>>,
@@ -65,7 +77,17 @@ impl EventProcessor {
         protocols: Vec<Protocol>,
         event_type_filter: Option<EventTypeFilter>,
         backpressure_config: BackpressureConfig,
-        callback: Option<Arc<dyn Fn(Box<dyn UnifiedEvent>) + Send + Sync>>,
+        callback: Option<
+            Arc<
+                dyn Fn(
+                        Vec<Box<dyn UnifiedEvent>>,
+                        Vec<PubkeyData>,
+                        Vec<u64>,
+                        Vec<SimplifiedTokenBalance>,
+                    ) + Send
+                    + Sync,
+            >,
+        >,
     ) {
         self.protocols = protocols;
         self.event_type_filter = event_type_filter;
@@ -87,15 +109,32 @@ impl EventProcessor {
         self.parser_cache.get().unwrap().clone()
     }
 
-    fn create_adapter_callback(&self) -> Arc<dyn Fn(Box<dyn UnifiedEvent>) + Send + Sync> {
+    fn create_adapter_callback(
+        &self,
+    ) -> Arc<
+        dyn Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
+            + Send
+            + Sync,
+    > {
         let callback = self.callback.clone().unwrap();
         let metrics_manager = self.metrics_manager.clone();
 
-        Arc::new(move |event: Box<dyn UnifiedEvent>| {
-            let processing_time_us = event.handle_us() as f64;
-            callback(event);
-            metrics_manager.update_metrics(MetricsEventType::Transaction, 1, processing_time_us);
-        })
+        Arc::new(
+            move |events: Vec<Box<dyn UnifiedEvent>>,
+                  accounts: Vec<PubkeyData>,
+                  post_balances,
+                  post_token_balances| {
+                if !events.is_empty() {
+                    let processing_time_us = events.get(0).unwrap().handle_us() as f64;
+                    callback(events, accounts, post_balances, post_token_balances);
+                    metrics_manager.update_metrics(
+                        MetricsEventType::Transaction,
+                        1,
+                        processing_time_us,
+                    );
+                }
+            },
+        )
     }
 
     pub async fn process_grpc_event_transaction_with_metrics(
@@ -185,6 +224,7 @@ impl EventProcessor {
 
                 let parser = self.get_parser();
                 let adapter_callback = self.create_adapter_callback();
+                println!("Processing gRPC transaction: {}, slot: {}", signature, slot);
                 parser
                     .parse_grpc_transaction_owned(
                         grpc_tx,
@@ -221,7 +261,7 @@ impl EventProcessor {
 
     pub fn invoke_callback(&self, event: Box<dyn UnifiedEvent>) {
         if let Some(callback) = self.callback.as_ref() {
-            callback(event);
+            callback(vec![event], vec![], vec![], vec![]);
         }
     }
 
@@ -307,6 +347,7 @@ impl EventProcessor {
 
         let parser = self.get_parser();
         let adapter_callback = self.create_adapter_callback();
+        println!("Processing shred transaction: {}, slot: {}", signature, slot);
         parser
             .parse_versioned_transaction_owned(
                 tx,

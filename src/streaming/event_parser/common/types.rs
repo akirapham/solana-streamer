@@ -298,7 +298,7 @@ pub struct SwapData {
 pub struct EventMetadata {
     pub signature: Signature,
     pub slot: u64,
-    pub transaction_index: Option<u64>, // 新增：交易在slot中的索引
+    pub transaction_index: Option<u64>,
     pub block_time: i64,
     pub block_time_ms: i64,
     pub recv_us: i64,

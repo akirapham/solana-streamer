@@ -59,7 +59,6 @@ impl ShredStreamGrpc {
         Self::new_with_config(endpoint, StreamClientConfig::low_latency()).await
     }
 
-
     /// 获取当前配置
     pub fn get_config(&self) -> &StreamClientConfig {
         &self.config

@@ -34,7 +34,6 @@ pub struct AccountEventParseConfig {
     pub account_parser: AccountEventParserFn,
 }
 
-/// 通用账户事件
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenAccountEvent {
     pub metadata: EventMetadata,
@@ -339,6 +338,8 @@ impl AccountEventParser {
         } else {
             Account::unpack(&account.data).ok().map(|info| info.amount)
         };
+
+        println!("TokenAccountEvent, account: {}, owner: {}", pubkey, account.owner);
 
         let mut event = TokenAccountEvent {
             metadata,
