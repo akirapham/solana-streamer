@@ -13,6 +13,7 @@ use futures::channel::mpsc;
 use futures::{SinkExt, StreamExt};
 use log::error;
 use solana_sdk::pubkey::Pubkey;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 use tokio::sync::Mutex;
@@ -172,8 +173,12 @@ impl YellowstoneGrpc {
         callback: F,
     ) -> AnyResult<()>
     where
-        F: Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
-            + Send
+        F: Fn(
+                Vec<Box<dyn UnifiedEvent>>,
+                Vec<PubkeyData>,
+                Vec<u64>,
+                HashMap<String, SimplifiedTokenBalance>,
+            ) + Send
             + Sync
             + 'static,
     {

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -34,7 +35,7 @@ pub struct EventProcessor {
                     Vec<Box<dyn UnifiedEvent>>,
                     Vec<PubkeyData>,
                     Vec<u64>,
-                    Vec<SimplifiedTokenBalance>,
+                    HashMap<String, SimplifiedTokenBalance>,
                 ) + Send
                 + Sync,
         >,
@@ -83,7 +84,7 @@ impl EventProcessor {
                         Vec<Box<dyn UnifiedEvent>>,
                         Vec<PubkeyData>,
                         Vec<u64>,
-                        Vec<SimplifiedTokenBalance>,
+                        HashMap<String, SimplifiedTokenBalance>,
                     ) + Send
                     + Sync,
             >,
@@ -112,8 +113,12 @@ impl EventProcessor {
     fn create_adapter_callback(
         &self,
     ) -> Arc<
-        dyn Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
-            + Send
+        dyn Fn(
+                Vec<Box<dyn UnifiedEvent>>,
+                Vec<PubkeyData>,
+                Vec<u64>,
+                HashMap<String, SimplifiedTokenBalance>,
+            ) + Send
             + Sync,
     > {
         let callback = self.callback.clone().unwrap();
@@ -125,11 +130,12 @@ impl EventProcessor {
                   post_balances,
                   post_token_balances| {
                 if !events.is_empty() {
+                    let event_count = events.len() as u64;
                     let processing_time_us = events.get(0).unwrap().handle_us() as f64;
                     callback(events, accounts, post_balances, post_token_balances);
                     metrics_manager.update_metrics(
                         MetricsEventType::Transaction,
-                        1,
+                        event_count,
                         processing_time_us,
                     );
                 }
@@ -224,7 +230,6 @@ impl EventProcessor {
 
                 let parser = self.get_parser();
                 let adapter_callback = self.create_adapter_callback();
-                println!("Processing gRPC transaction: {}, slot: {}", signature, slot);
                 parser
                     .parse_grpc_transaction_owned(
                         grpc_tx,
@@ -261,7 +266,7 @@ impl EventProcessor {
 
     pub fn invoke_callback(&self, event: Box<dyn UnifiedEvent>) {
         if let Some(callback) = self.callback.as_ref() {
-            callback(vec![event], vec![], vec![], vec![]);
+            callback(vec![event], vec![], vec![], HashMap::new());
         }
     }
 

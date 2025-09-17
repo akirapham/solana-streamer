@@ -339,8 +339,6 @@ impl AccountEventParser {
             Account::unpack(&account.data).ok().map(|info| info.amount)
         };
 
-        println!("TokenAccountEvent, account: {}, owner: {}", pubkey, account.owner);
-
         let mut event = TokenAccountEvent {
             metadata,
             pubkey,

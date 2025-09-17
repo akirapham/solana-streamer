@@ -377,7 +377,7 @@ impl EventParser {
                     Vec<Box<dyn UnifiedEvent>>,
                     Vec<PubkeyData>,
                     Vec<u64>,
-                    Vec<SimplifiedTokenBalance>,
+                    HashMap<String, SimplifiedTokenBalance>,
                 ) + Send
                 + Sync,
         >,
@@ -386,7 +386,7 @@ impl EventParser {
         let adapter_callback = Arc::new(move |events: Vec<&Box<dyn UnifiedEvent>>| {
             let cloned_events: Vec<Box<dyn UnifiedEvent>> =
                 events.into_iter().map(|e| e.clone_boxed()).collect();
-            callback(cloned_events, vec![], vec![], vec![]);
+            callback(cloned_events, vec![], vec![], HashMap::new());
         });
         self.parse_versioned_transaction(
             &versioned_tx,
@@ -446,7 +446,7 @@ impl EventParser {
                     Vec<Box<dyn UnifiedEvent>>,
                     Vec<PubkeyData>,
                     Vec<u64>,
-                    Vec<SimplifiedTokenBalance>,
+                    HashMap<String, SimplifiedTokenBalance>,
                 ) + Send
                 + Sync,
         >,
@@ -487,20 +487,20 @@ impl EventParser {
         Vec<Box<dyn UnifiedEvent>>,
         Vec<Pubkey>,
         Vec<u64>,
-        Vec<SimplifiedTokenBalance>,
+        HashMap<String, SimplifiedTokenBalance>,
     )> {
         let mut all_events = vec![];
         let mut accounts: Vec<Pubkey> = vec![];
         let mut post_balances: Vec<u64> = vec![];
-        let mut post_token_balances: Vec<SimplifiedTokenBalance> = vec![];
+        let mut post_token_balances: HashMap<String, SimplifiedTokenBalance> = HashMap::new();
         if let Some(transition) = grpc_tx.transaction {
             if let Some(message) = &transition.message {
                 let mut address_table_lookups: Vec<Vec<u8>> = vec![];
                 let mut inner_instructions: Vec<
                     yellowstone_grpc_proto::solana::storage::confirmed_block::InnerInstructions,
                 > = vec![];
-
-                if let Some(meta) = grpc_tx.meta {
+                let mut meta_post_token_balances = vec![];
+                if let Some(mut meta) = grpc_tx.meta {
                     inner_instructions = meta.inner_instructions;
                     address_table_lookups.reserve(
                         meta.loaded_writable_addresses.len() + meta.loaded_writable_addresses.len(),
@@ -511,17 +511,7 @@ impl EventParser {
                         loaded_writable_addresses.into_iter().chain(loaded_readonly_addresses),
                     );
                     post_balances = meta.post_balances;
-                    post_token_balances = meta
-                        .post_token_balances
-                        .into_iter()
-                        .map(|tb| SimplifiedTokenBalance {
-                            account_index: tb.account_index,
-                            mint: tb.mint,
-                            amount: tb
-                                .ui_token_amount
-                                .map_or(0, |uta| uta.amount.parse().unwrap_or(0)),
-                        })
-                        .collect();
+                    meta_post_token_balances.append(&mut meta.post_token_balances);
                 }
 
                 let mut accounts_bytes: Vec<Vec<u8>> =
@@ -540,6 +530,22 @@ impl EventParser {
                     })
                     .collect();
                 accounts.append(&mut parsed_accounts);
+
+                meta_post_token_balances.iter().for_each(|tb| {
+                    let simplified = SimplifiedTokenBalance {
+                        account_index: tb.account_index,
+                        mint: tb.mint.clone(),
+                        amount: tb.ui_token_amount.clone().map_or(
+                            0,
+                            |uta: yellowstone_grpc_proto::prelude::UiTokenAmount| {
+                                uta.amount.parse().unwrap_or(0)
+                            },
+                        ),
+                    };
+                    post_token_balances
+                        .insert(accounts[tb.account_index as usize].to_string(), simplified);
+                });
+
                 // 使用 Arc 包装共享数据，避免不必要的克隆
                 // let accounts_arc = Arc::new(accounts);
                 let inner_instructions_arc = Arc::new(inner_instructions);

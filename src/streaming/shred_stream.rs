@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use futures::StreamExt;
@@ -26,8 +27,12 @@ impl ShredStreamGrpc {
         callback: F,
     ) -> AnyResult<()>
     where
-        F: Fn(Vec<Box<dyn UnifiedEvent>>, Vec<PubkeyData>, Vec<u64>, Vec<SimplifiedTokenBalance>)
-            + Send
+        F: Fn(
+                Vec<Box<dyn UnifiedEvent>>,
+                Vec<PubkeyData>,
+                Vec<u64>,
+                HashMap<String, SimplifiedTokenBalance>,
+            ) + Send
             + Sync
             + 'static,
     {
