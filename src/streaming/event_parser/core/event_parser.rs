@@ -755,7 +755,7 @@ impl EventParser {
         }
     }
 
-    /// 从内联指令中解析事件数据
+    /// Parse event data from inner instructions
     #[allow(clippy::too_many_arguments)]
     fn parse_events_from_inner_instruction(
         &self,
@@ -1039,7 +1039,7 @@ impl EventParser {
             return Ok(vec![]);
         }
 
-        // 使用缓存构建账户公钥列表，避免重复分配 (只需构建一次)
+        // Build the list of account pubkeys using a cache to avoid repeated allocations (only needs to be built once)
         let account_pubkeys = {
             let mut cache_guard = self.account_cache.lock();
             cache_guard.build_account_pubkeys(&instruction.accounts, accounts).to_vec()
