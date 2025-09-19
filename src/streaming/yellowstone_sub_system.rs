@@ -44,11 +44,14 @@ impl YellowstoneGrpc {
         let account_exclude = account_exclude.unwrap_or_default();
         let tx_filter =
             vec![TransactionFilter { account_include, account_exclude, account_required: addrs }];
-        let transactions = self.subscription_manager.get_subscribe_request_filter(tx_filter, None);
-        let (mut subscribe_tx, mut stream, _) = self
-            .subscription_manager
-            .subscribe_with_request(transactions, None, None, None)
-            .await?;
+        let (_, mut subscribe_tx, mut stream) = {
+            let sub_mgr = self.subscription_manager.read().await;
+            let transactions = sub_mgr.get_subscribe_request_filter(tx_filter, None);
+            let (subscribe_tx, stream, _) = sub_mgr
+                .subscribe_with_request(transactions.clone(), None, None, None)
+                .await?;
+            (transactions, subscribe_tx, stream)
+        };
 
         let callback = Box::new(callback);
 

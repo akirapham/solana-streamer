@@ -40,10 +40,11 @@ pub struct AccountFilter {
 
 pub struct YellowstoneGrpc {
     pub endpoint: String,
+    pub backup_endpoint: Option<String>,
     pub x_token: Option<String>,
     pub config: StreamClientConfig,
     pub metrics: Arc<RwLock<PerformanceMetrics>>,
-    pub subscription_manager: SubscriptionManager,
+    pub subscription_manager: Arc<tokio::sync::RwLock<SubscriptionManager>>,
     pub metrics_manager: MetricsManager,
     pub event_processor: EventProcessor,
     pub subscription_handle: Arc<Mutex<Option<SubscriptionHandle>>>,
@@ -58,20 +59,22 @@ pub struct YellowstoneGrpc {
 impl YellowstoneGrpc {
     /// 创建客户端，使用默认配置
     pub fn new(endpoint: String, x_token: Option<String>) -> AnyResult<Self> {
-        Self::new_with_config(endpoint, x_token, StreamClientConfig::default())
+        Self::new_with_config(endpoint, x_token, None, StreamClientConfig::default())
     }
 
     /// 创建客户端，使用自定义配置
     pub fn new_with_config(
         endpoint: String,
         x_token: Option<String>,
+        backup_endpoint: Option<String>,
         config: StreamClientConfig,
     ) -> AnyResult<Self> {
         let _ = rustls::crypto::ring::default_provider().install_default().ok();
         let metrics = Arc::new(RwLock::new(PerformanceMetrics::new()));
 
-        let subscription_manager =
-            SubscriptionManager::new(endpoint.clone(), x_token.clone(), config.clone());
+        let subscription_manager = Arc::new(tokio::sync::RwLock::new(
+            SubscriptionManager::new(endpoint.clone(), x_token.clone(), config.clone())
+        ));
         let metrics_manager = MetricsManager::new_with_metrics(
             metrics.clone(),
             config.enable_metrics,
@@ -81,6 +84,7 @@ impl YellowstoneGrpc {
 
         Ok(Self {
             endpoint,
+            backup_endpoint,
             x_token,
             config,
             metrics: metrics.clone(),
@@ -100,8 +104,8 @@ impl YellowstoneGrpc {
     /// This is a convenience method that creates a client optimized for high-concurrency scenarios
     /// where throughput is prioritized over latency. See `StreamClientConfig::high_throughput()`
     /// for detailed configuration information.
-    pub fn new_high_throughput(endpoint: String, x_token: Option<String>) -> AnyResult<Self> {
-        Self::new_with_config(endpoint, x_token, StreamClientConfig::high_throughput())
+    pub fn new_high_throughput(endpoint: String, x_token: Option<String>, backup_endpoint: Option<String>) -> AnyResult<Self> {
+        Self::new_with_config(endpoint, x_token, backup_endpoint, StreamClientConfig::high_throughput())
     }
 
     /// Creates a new YellowstoneGrpcClient with low-latency configuration.
@@ -109,8 +113,8 @@ impl YellowstoneGrpc {
     /// This is a convenience method that creates a client optimized for real-time scenarios
     /// where latency is prioritized over throughput. See `StreamClientConfig::low_latency()`
     /// for detailed configuration information.
-    pub fn new_low_latency(endpoint: String, x_token: Option<String>) -> AnyResult<Self> {
-        Self::new_with_config(endpoint, x_token, StreamClientConfig::low_latency())
+    pub fn new_low_latency(endpoint: String, x_token: Option<String>, backup_endpoint: Option<String>) -> AnyResult<Self> {
+        Self::new_with_config(endpoint, x_token, backup_endpoint, StreamClientConfig::low_latency())
     }
 
     /// 获取配置
@@ -191,24 +195,123 @@ impl YellowstoneGrpc {
             return Err(anyhow!("Already subscribed. Use update_subscription() to modify filters"));
         }
 
+        // Wrap callback in Arc to share across retry attempts
+        let callback = Arc::new(callback);
+
+        // Recovery loop with endpoint switching
+        let mut reconnect_attempts = 0;
+        let max_reconnect_attempts = 20;
+        let base_delay = std::time::Duration::from_secs(5);
+        let mut current_endpoint = self.endpoint.clone();
+        let mut using_backup = false;
+
+        loop {
+            match self.try_subscribe_with_endpoint(
+                &current_endpoint,
+                protocols.clone(),
+                bot_wallet,
+                transaction_filter.clone(),
+                account_filter.clone(),
+                event_type_filter.clone(),
+                commitment,
+                callback.clone(), // Now we can clone the Arc
+            ).await {
+                Ok(_) => {
+                    log::info!("Subscription ended normally on endpoint: {}", current_endpoint);
+                    break;
+                }
+                Err(e) => {
+                    reconnect_attempts += 1;
+                    let error_msg = format!("{:?}", e);
+                    log::error!("Subscription error (attempt {}/{}): {}", reconnect_attempts, max_reconnect_attempts, error_msg);
+
+                    if reconnect_attempts >= max_reconnect_attempts {
+                        log::error!("Max reconnection attempts reached. Stopping subscription.");
+                        self.active_subscription.store(false, Ordering::Release);
+                        return Err(e);
+                    }
+
+                    // Try backup endpoint if available and not already using it
+                    if !using_backup && self.backup_endpoint.is_some() {
+                        current_endpoint = self.backup_endpoint.as_ref().unwrap().clone();
+                        using_backup = true;
+                        log::warn!("Switching to backup endpoint: {}", current_endpoint);
+                        reconnect_attempts = 0; // Reset attempts for backup
+                        continue;
+                    }
+
+                    // Check if error is recoverable
+                    if Self::is_recoverable_error(&error_msg) {
+                        let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(5));
+                        log::warn!("Recoverable error. Reconnecting in {:?} to {}", delay, current_endpoint);
+                        tokio::time::sleep(delay).await;
+                        continue;
+                    } else {
+                        log::error!("Non-recoverable error. Stopping subscription.");
+                        self.active_subscription.store(false, Ordering::Release);
+                        return Err(e);
+                    }
+                }
+            }
+        }
+
+        self.active_subscription.store(false, Ordering::Release);
+        Ok(())
+    }
+
+    /// Helper method that updates subscription manager and creates subscription
+    async fn try_subscribe_with_endpoint<F>(
+        &self,
+        endpoint: &str,
+        protocols: Vec<Protocol>,
+        bot_wallet: Option<Pubkey>,
+        transaction_filter: Vec<TransactionFilter>,
+        account_filter: Vec<AccountFilter>,
+        event_type_filter: Option<EventTypeFilter>,
+        commitment: Option<CommitmentLevel>,
+        callback: Arc<F>, // Changed to Arc<F>
+    ) -> AnyResult<()>
+    where
+        F: Fn(
+                Vec<Box<dyn UnifiedEvent>>,
+                Vec<PubkeyData>,
+                Vec<u64>,
+                HashMap<String, SimplifiedTokenBalance>,
+            ) + Send
+            + Sync
+            + 'static,
+    {
         let mut metrics_handle = None;
         // 启动自动性能监控（如果启用）
         if self.config.enable_metrics {
             metrics_handle = self.metrics_manager.start_auto_monitoring().await;
         }
 
-        let transactions = self
-            .subscription_manager
-            .get_subscribe_request_filter(transaction_filter, event_type_filter.as_ref());
-        let accounts = self
-            .subscription_manager
-            .subscribe_with_account_request(account_filter, event_type_filter.as_ref());
+        // Update subscription manager to use current endpoint - SAFE way
+        {
+            let mut sub_mgr = self.subscription_manager.write().await;
+            *sub_mgr = SubscriptionManager::new(
+                endpoint.to_string(),
+                self.x_token.clone(),
+                self.config.clone(),
+            );
+        }
 
-        // 订阅事件
-        let (subscribe_tx, mut stream, subscribe_request) = self
-            .subscription_manager
-            .subscribe_with_request(transactions, accounts, commitment, event_type_filter.as_ref())
-            .await?;
+        let (_, _, subscribe_tx, mut stream, subscribe_request) = {
+            let sub_mgr = self.subscription_manager.read().await;
+
+            let transactions = sub_mgr
+                .get_subscribe_request_filter(transaction_filter, event_type_filter.as_ref());
+            let accounts = sub_mgr
+                .subscribe_with_account_request(account_filter, event_type_filter.as_ref());
+
+            // 订阅事件
+            let (subscribe_tx, stream, subscribe_request) = sub_mgr
+                .subscribe_with_request(transactions.clone(), accounts.clone(), commitment, event_type_filter.as_ref())
+                .await?;
+
+            (transactions, accounts, subscribe_tx, stream, subscribe_request)
+        };
 
         // 用 Arc<Mutex<>> 包装 subscribe_tx 以支持多线程共享
         let subscribe_tx = Arc::new(Mutex::new(subscribe_tx));
@@ -222,93 +325,103 @@ impl YellowstoneGrpc {
             protocols,
             event_type_filter,
             self.config.backpressure.clone(),
-            Some(Arc::new(callback)),
+            Some(callback), // Pass the Arc<F> directly
         );
+
         let stream_handle = tokio::spawn(async move {
-            loop {
-                tokio::select! {
-                    message = stream.next() => {
-                        match message {
-                            Some(Ok(msg)) => {
-                                let created_at = msg.created_at;
-                                match msg.update_oneof {
-                                    Some(UpdateOneof::Account(account)) => {
-                                        let account_pretty = factory::create_account_pretty_pooled(account);
-                                        log::debug!("Received account: {:?}", account_pretty);
-                                        if let Err(e) = event_processor
-                                            .process_grpc_event_transaction_with_metrics(
-                                                EventPretty::Account(account_pretty),
-                                                bot_wallet,
-                                            )
-                                            .await
-                                        {
-                                            error!("Error processing account event: {e:?}");
+            let result = async {
+                loop {
+                    tokio::select! {
+                        message = stream.next() => {
+                            match message {
+                                Some(Ok(msg)) => {
+                                    let created_at = msg.created_at;
+                                    match msg.update_oneof {
+                                        Some(UpdateOneof::Account(account)) => {
+                                            let account_pretty = factory::create_account_pretty_pooled(account);
+                                            log::debug!("Received account: {:?}", account_pretty);
+                                            if let Err(e) = event_processor
+                                                .process_grpc_event_transaction_with_metrics(
+                                                    EventPretty::Account(account_pretty),
+                                                    bot_wallet,
+                                                )
+                                                .await
+                                            {
+                                                error!("Error processing account event: {e:?}");
+                                            }
                                         }
-                                    }
-                                    Some(UpdateOneof::BlockMeta(sut)) => {
-                                        let block_meta_pretty = factory::create_block_meta_pretty_pooled(sut, created_at);
-                                        log::debug!("Received block meta: {:?}", block_meta_pretty);
-                                        if let Err(e) = event_processor
-                                            .process_grpc_event_transaction_with_metrics(
-                                                EventPretty::BlockMeta(block_meta_pretty),
-                                                bot_wallet,
-                                            )
-                                            .await
-                                        {
-                                            error!("Error processing block meta event: {e:?}");
+                                        Some(UpdateOneof::BlockMeta(sut)) => {
+                                            let block_meta_pretty = factory::create_block_meta_pretty_pooled(sut, created_at);
+                                            log::debug!("Received block meta: {:?}", block_meta_pretty);
+                                            if let Err(e) = event_processor
+                                                .process_grpc_event_transaction_with_metrics(
+                                                    EventPretty::BlockMeta(block_meta_pretty),
+                                                    bot_wallet,
+                                                )
+                                                .await
+                                            {
+                                                error!("Error processing block meta event: {e:?}");
+                                            }
                                         }
-                                    }
-                                    Some(UpdateOneof::Transaction(sut)) => {
-                                        let transaction_pretty = factory::create_transaction_pretty_pooled(sut, created_at);
-                                        log::debug!(
-                                            "Received transaction: {} at slot {}",
-                                            transaction_pretty.signature,
-                                            transaction_pretty.slot
-                                        );
-                                        if let Err(e) = event_processor
-                                            .process_grpc_event_transaction_with_metrics(
-                                                EventPretty::Transaction(transaction_pretty),
-                                                bot_wallet,
-                                            )
-                                            .await
-                                        {
-                                            error!("Error processing transaction event: {e:?}");
+                                        Some(UpdateOneof::Transaction(sut)) => {
+                                            let transaction_pretty = factory::create_transaction_pretty_pooled(sut, created_at);
+                                            log::debug!(
+                                                "Received transaction: {} at slot {}",
+                                                transaction_pretty.signature,
+                                                transaction_pretty.slot
+                                            );
+                                            if let Err(e) = event_processor
+                                                .process_grpc_event_transaction_with_metrics(
+                                                    EventPretty::Transaction(transaction_pretty),
+                                                    bot_wallet,
+                                                )
+                                                .await
+                                            {
+                                                error!("Error processing transaction event: {e:?}");
+                                            }
                                         }
-                                    }
-                                    Some(UpdateOneof::Ping(_)) => {
-                                        // 只在需要时获取锁，并立即释放
-                                        if let Ok(mut tx_guard) = subscribe_tx.try_lock() {
-                                            let _ = tx_guard
-                                                .send(SubscribeRequest {
-                                                    ping: Some(SubscribeRequestPing { id: 1 }),
-                                                    ..Default::default()
-                                                })
-                                                .await;
+                                        Some(UpdateOneof::Ping(_)) => {
+                                            // 只在需要时获取锁，并立即释放
+                                            if let Ok(mut tx_guard) = subscribe_tx.try_lock() {
+                                                let _ = tx_guard
+                                                    .send(SubscribeRequest {
+                                                        ping: Some(SubscribeRequestPing { id: 1 }),
+                                                        ..Default::default()
+                                                    })
+                                                    .await;
+                                            }
+                                            log::debug!("service is ping: {}", Local::now());
                                         }
-                                        log::debug!("service is ping: {}", Local::now());
-                                    }
-                                    Some(UpdateOneof::Pong(_)) => {
-                                        log::debug!("service is pong: {}", Local::now());
-                                    }
-                                    _ => {
-                                        log::debug!("Received other message type");
+                                        Some(UpdateOneof::Pong(_)) => {
+                                            log::debug!("service is pong: {}", Local::now());
+                                        }
+                                        _ => {
+                                            log::debug!("Received other message type");
+                                        }
                                     }
                                 }
+                                Some(Err(error)) => {
+                                    error!("Stream error: {error:?}");
+                                    return Err(anyhow!("Stream error: {:?}", error));
+                                }
+                                None => return Ok(()),
                             }
-                            Some(Err(error)) => {
-                                error!("Stream error: {error:?}");
-                                break;
-                            }
-                            None => break,
                         }
-                    }
-                    Some(update) = control_rx.next() => {
-                        if let Err(e) = subscribe_tx.lock().await.send(update).await {
-                            error!("Failed to send subscription update: {}", e);
-                            break;
+                        Some(update) = control_rx.next() => {
+                            if let Err(e) = subscribe_tx.lock().await.send(update).await {
+                                error!("Failed to send subscription update: {}", e);
+                                return Err(anyhow!("Failed to send subscription update: {}", e));
+                            }
                         }
                     }
                 }
+            }.await;
+
+            // Handle the result - log errors but don't panic the task
+            if let Err(e) = result {
+                error!("Stream processing ended with error: {:?}", e);
+            } else {
+                log::info!("Stream processing ended normally");
             }
         });
 
@@ -317,7 +430,25 @@ impl YellowstoneGrpc {
         let mut handle_guard = self.subscription_handle.lock().await;
         *handle_guard = Some(subscription_handle);
 
+        // Take ownership of the handle before calling join()
+        let handle = handle_guard.take().ok_or_else(|| anyhow!("Failed to get subscription handle"))?;
+        drop(handle_guard); // Release the lock before awaiting
+
+        // Wait for the subscription to complete
+        handle.join().await?;
+
         Ok(())
+    }
+
+    // Helper method to check if error is recoverable
+    fn is_recoverable_error(error_msg: &str) -> bool {
+        error_msg.contains("INTERNAL_ERROR") ||
+        error_msg.contains("h2 protocol error") ||
+        error_msg.contains("connection reset") ||
+        error_msg.contains("connection closed") ||
+        error_msg.contains("timeout") ||
+        error_msg.contains("stream closed") ||
+        error_msg.contains("broken pipe")
     }
 
     /// Update subscription filters at runtime without reconnection
@@ -354,21 +485,23 @@ impl YellowstoneGrpc {
             .ok_or_else(|| anyhow!("No active subscription"))?
             .clone();
 
-        request.transactions = self
-            .subscription_manager
-            .get_subscribe_request_filter(
-                transaction_filter,
-                self.event_type_filter.read().await.as_ref(),
-            )
-            .unwrap_or_default();
+        {
+            let sub_mgr = self.subscription_manager.read().await;
 
-        request.accounts = self
-            .subscription_manager
-            .subscribe_with_account_request(
-                account_filter,
-                self.event_type_filter.read().await.as_ref(),
-            )
-            .unwrap_or_default();
+            request.transactions = sub_mgr
+                .get_subscribe_request_filter(
+                    transaction_filter,
+                    self.event_type_filter.read().await.as_ref(),
+                )
+                .unwrap_or_default();
+
+            request.accounts = sub_mgr
+                .subscribe_with_account_request(
+                    account_filter,
+                    self.event_type_filter.read().await.as_ref(),
+                )
+                .unwrap_or_default();
+        }
 
         control_sender
             .send(request.clone())
@@ -386,6 +519,7 @@ impl Clone for YellowstoneGrpc {
     fn clone(&self) -> Self {
         Self {
             endpoint: self.endpoint.clone(),
+            backup_endpoint: self.backup_endpoint.clone(),
             x_token: self.x_token.clone(),
             config: self.config.clone(),
             metrics: self.metrics.clone(),
