@@ -47,9 +47,8 @@ impl YellowstoneGrpc {
         let (_, mut subscribe_tx, mut stream) = {
             let sub_mgr = self.subscription_manager.read().await;
             let transactions = sub_mgr.get_subscribe_request_filter(tx_filter, None);
-            let (subscribe_tx, stream, _) = sub_mgr
-                .subscribe_with_request(transactions.clone(), None, None, None)
-                .await?;
+            let (subscribe_tx, stream, _) =
+                sub_mgr.subscribe_with_request(transactions.clone(), None, None, None).await?;
             (transactions, subscribe_tx, stream)
         };
 

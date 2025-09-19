@@ -72,9 +72,11 @@ impl YellowstoneGrpc {
         let _ = rustls::crypto::ring::default_provider().install_default().ok();
         let metrics = Arc::new(RwLock::new(PerformanceMetrics::new()));
 
-        let subscription_manager = Arc::new(tokio::sync::RwLock::new(
-            SubscriptionManager::new(endpoint.clone(), x_token.clone(), config.clone())
-        ));
+        let subscription_manager = Arc::new(tokio::sync::RwLock::new(SubscriptionManager::new(
+            endpoint.clone(),
+            x_token.clone(),
+            config.clone(),
+        )));
         let metrics_manager = MetricsManager::new_with_metrics(
             metrics.clone(),
             config.enable_metrics,
@@ -104,8 +106,17 @@ impl YellowstoneGrpc {
     /// This is a convenience method that creates a client optimized for high-concurrency scenarios
     /// where throughput is prioritized over latency. See `StreamClientConfig::high_throughput()`
     /// for detailed configuration information.
-    pub fn new_high_throughput(endpoint: String, x_token: Option<String>, backup_endpoint: Option<String>) -> AnyResult<Self> {
-        Self::new_with_config(endpoint, x_token, backup_endpoint, StreamClientConfig::high_throughput())
+    pub fn new_high_throughput(
+        endpoint: String,
+        x_token: Option<String>,
+        backup_endpoint: Option<String>,
+    ) -> AnyResult<Self> {
+        Self::new_with_config(
+            endpoint,
+            x_token,
+            backup_endpoint,
+            StreamClientConfig::high_throughput(),
+        )
     }
 
     /// Creates a new YellowstoneGrpcClient with low-latency configuration.
@@ -113,7 +124,11 @@ impl YellowstoneGrpc {
     /// This is a convenience method that creates a client optimized for real-time scenarios
     /// where latency is prioritized over throughput. See `StreamClientConfig::low_latency()`
     /// for detailed configuration information.
-    pub fn new_low_latency(endpoint: String, x_token: Option<String>, backup_endpoint: Option<String>) -> AnyResult<Self> {
+    pub fn new_low_latency(
+        endpoint: String,
+        x_token: Option<String>,
+        backup_endpoint: Option<String>,
+    ) -> AnyResult<Self> {
         Self::new_with_config(endpoint, x_token, backup_endpoint, StreamClientConfig::low_latency())
     }
 
@@ -206,16 +221,19 @@ impl YellowstoneGrpc {
         let mut using_backup = false;
 
         loop {
-            match self.try_subscribe_with_endpoint(
-                &current_endpoint,
-                protocols.clone(),
-                bot_wallet,
-                transaction_filter.clone(),
-                account_filter.clone(),
-                event_type_filter.clone(),
-                commitment,
-                callback.clone(), // Now we can clone the Arc
-            ).await {
+            match self
+                .try_subscribe_with_endpoint(
+                    &current_endpoint,
+                    protocols.clone(),
+                    bot_wallet,
+                    transaction_filter.clone(),
+                    account_filter.clone(),
+                    event_type_filter.clone(),
+                    commitment,
+                    callback.clone(), // Now we can clone the Arc
+                )
+                .await
+            {
                 Ok(_) => {
                     log::info!("Subscription ended normally on endpoint: {}", current_endpoint);
                     break;
@@ -223,7 +241,12 @@ impl YellowstoneGrpc {
                 Err(e) => {
                     reconnect_attempts += 1;
                     let error_msg = format!("{:?}", e);
-                    log::error!("Subscription error (attempt {}/{}): {}", reconnect_attempts, max_reconnect_attempts, error_msg);
+                    log::error!(
+                        "Subscription error (attempt {}/{}): {}",
+                        reconnect_attempts,
+                        max_reconnect_attempts,
+                        error_msg
+                    );
 
                     if reconnect_attempts >= max_reconnect_attempts {
                         log::error!("Max reconnection attempts reached. Stopping subscription.");
@@ -243,7 +266,11 @@ impl YellowstoneGrpc {
                     // Check if error is recoverable
                     if Self::is_recoverable_error(&error_msg) {
                         let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(5));
-                        log::warn!("Recoverable error. Reconnecting in {:?} to {}", delay, current_endpoint);
+                        log::warn!(
+                            "Recoverable error. Reconnecting in {:?} to {}",
+                            delay,
+                            current_endpoint
+                        );
                         tokio::time::sleep(delay).await;
                         continue;
                     } else {
@@ -302,12 +329,17 @@ impl YellowstoneGrpc {
 
             let transactions = sub_mgr
                 .get_subscribe_request_filter(transaction_filter, event_type_filter.as_ref());
-            let accounts = sub_mgr
-                .subscribe_with_account_request(account_filter, event_type_filter.as_ref());
+            let accounts =
+                sub_mgr.subscribe_with_account_request(account_filter, event_type_filter.as_ref());
 
             // 订阅事件
             let (subscribe_tx, stream, subscribe_request) = sub_mgr
-                .subscribe_with_request(transactions.clone(), accounts.clone(), commitment, event_type_filter.as_ref())
+                .subscribe_with_request(
+                    transactions.clone(),
+                    accounts.clone(),
+                    commitment,
+                    event_type_filter.as_ref(),
+                )
                 .await?;
 
             (transactions, accounts, subscribe_tx, stream, subscribe_request)
@@ -431,7 +463,8 @@ impl YellowstoneGrpc {
         *handle_guard = Some(subscription_handle);
 
         // Take ownership of the handle before calling join()
-        let handle = handle_guard.take().ok_or_else(|| anyhow!("Failed to get subscription handle"))?;
+        let handle =
+            handle_guard.take().ok_or_else(|| anyhow!("Failed to get subscription handle"))?;
         drop(handle_guard); // Release the lock before awaiting
 
         // Wait for the subscription to complete
@@ -442,13 +475,13 @@ impl YellowstoneGrpc {
 
     // Helper method to check if error is recoverable
     fn is_recoverable_error(error_msg: &str) -> bool {
-        error_msg.contains("INTERNAL_ERROR") ||
-        error_msg.contains("h2 protocol error") ||
-        error_msg.contains("connection reset") ||
-        error_msg.contains("connection closed") ||
-        error_msg.contains("timeout") ||
-        error_msg.contains("stream closed") ||
-        error_msg.contains("broken pipe")
+        error_msg.contains("INTERNAL_ERROR")
+            || error_msg.contains("h2 protocol error")
+            || error_msg.contains("connection reset")
+            || error_msg.contains("connection closed")
+            || error_msg.contains("timeout")
+            || error_msg.contains("stream closed")
+            || error_msg.contains("broken pipe")
     }
 
     /// Update subscription filters at runtime without reconnection
