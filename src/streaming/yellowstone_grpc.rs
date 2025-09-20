@@ -16,7 +16,7 @@ use solana_sdk::pubkey::Pubkey;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
-use tokio::sync::Mutex;
+use tokio::sync::{oneshot, Mutex};
 use yellowstone_grpc_proto::geyser::subscribe_update::UpdateOneof;
 use yellowstone_grpc_proto::geyser::{
     CommitmentLevel, SubscribeRequest, SubscribeRequestFilterAccountsFilter, SubscribeRequestPing,
@@ -213,14 +213,23 @@ impl YellowstoneGrpc {
         // Wrap callback in Arc to share across retry attempts
         let callback = Arc::new(callback);
 
+        // Start metrics monitoring once (not on every retry)
+        let mut metrics_handle = if self.config.enable_metrics {
+            self.metrics_manager.start_auto_monitoring().await
+        } else {
+            None
+        };
+
         // Recovery loop with endpoint switching
         let mut reconnect_attempts = 0;
-        let max_reconnect_attempts = 20;
         let base_delay = std::time::Duration::from_secs(5);
         let mut current_endpoint = self.endpoint.clone();
         let mut using_backup = false;
 
         loop {
+            log::info!("Attempting subscription on endpoint: {} (attempt {})", current_endpoint, reconnect_attempts + 1);
+            // Take the metrics handle for this attempt (None on retries)
+            let metrics_for_this_attempt = metrics_handle.take();
             match self
                 .try_subscribe_with_endpoint(
                     &current_endpoint,
@@ -230,7 +239,8 @@ impl YellowstoneGrpc {
                     account_filter.clone(),
                     event_type_filter.clone(),
                     commitment,
-                    callback.clone(), // Now we can clone the Arc
+                    callback.clone(),
+                    metrics_for_this_attempt,
                 )
                 .await
             {
@@ -242,42 +252,34 @@ impl YellowstoneGrpc {
                     reconnect_attempts += 1;
                     let error_msg = format!("{:?}", e);
                     log::error!(
-                        "Subscription error (attempt {}/{}): {}",
+                        "Subscription error (attempted {}): {}",
                         reconnect_attempts,
-                        max_reconnect_attempts,
                         error_msg
                     );
 
-                    if reconnect_attempts >= max_reconnect_attempts {
-                        log::error!("Max reconnection attempts reached. Stopping subscription.");
-                        self.active_subscription.store(false, Ordering::Release);
-                        return Err(e);
-                    }
+                    log::info!("Error GRPC, error_msg: '{}'", error_msg);
+                    // Alternate between primary and backup indefinitely
+                    reconnect_attempts += 1;
 
-                    // Try backup endpoint if available and not already using it
-                    if !using_backup && self.backup_endpoint.is_some() {
+                    if using_backup {
+                        // Currently on backup, switch to primary
+                        log::warn!("Backup endpoint failed (attempt {}), switching to primary", reconnect_attempts);
+                        current_endpoint = self.endpoint.clone();
+                        using_backup = false;
+                    } else if self.backup_endpoint.is_some() {
+                        // Currently on primary, switch to backup
+                        log::warn!("Primary endpoint failed (attempt {}), switching to backup", reconnect_attempts);
                         current_endpoint = self.backup_endpoint.as_ref().unwrap().clone();
                         using_backup = true;
-                        log::warn!("Switching to backup endpoint: {}", current_endpoint);
-                        reconnect_attempts = 0; // Reset attempts for backup
-                        continue;
+                    } else {
+                        // No backup available, stay on primary
+                        log::warn!("No backup endpoint available, retrying primary (attempt {})", reconnect_attempts);
                     }
 
-                    // Check if error is recoverable
-                    if Self::is_recoverable_error(&error_msg) {
-                        let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(5));
-                        log::warn!(
-                            "Recoverable error. Reconnecting in {:?} to {}",
-                            delay,
-                            current_endpoint
-                        );
-                        tokio::time::sleep(delay).await;
-                        continue;
-                    } else {
-                        log::error!("Non-recoverable error. Stopping subscription.");
-                        self.active_subscription.store(false, Ordering::Release);
-                        return Err(e);
-                    }
+                    // Exponential backoff with a reasonable cap
+                    let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(5)); // Cap at ~2 minutes
+                    log::warn!("Retrying in {:?} on {}", delay, current_endpoint);
+                    tokio::time::sleep(delay).await;
                 }
             }
         }
@@ -296,7 +298,8 @@ impl YellowstoneGrpc {
         account_filter: Vec<AccountFilter>,
         event_type_filter: Option<EventTypeFilter>,
         commitment: Option<CommitmentLevel>,
-        callback: Arc<F>, // Changed to Arc<F>
+        callback: Arc<F>,
+        metrics_handle: Option<tokio::task::JoinHandle<()>>,
     ) -> AnyResult<()>
     where
         F: Fn(
@@ -308,12 +311,6 @@ impl YellowstoneGrpc {
             + Sync
             + 'static,
     {
-        let mut metrics_handle = None;
-        // 启动自动性能监控（如果启用）
-        if self.config.enable_metrics {
-            metrics_handle = self.metrics_manager.start_auto_monitoring().await;
-        }
-
         // Update subscription manager to use current endpoint - SAFE way
         {
             let mut sub_mgr = self.subscription_manager.write().await;
@@ -359,6 +356,9 @@ impl YellowstoneGrpc {
             self.config.backpressure.clone(),
             Some(callback), // Pass the Arc<F> directly
         );
+
+        // Create a channel to propagate errors from the task
+        let (error_tx, error_rx) = oneshot::channel();
 
         let stream_handle = tokio::spawn(async move {
             let result = async {
@@ -452,6 +452,7 @@ impl YellowstoneGrpc {
             // Handle the result - log errors but don't panic the task
             if let Err(e) = result {
                 error!("Stream processing ended with error: {:?}", e);
+                let _ = error_tx.send(e);
             } else {
                 log::info!("Stream processing ended normally");
             }
@@ -467,21 +468,18 @@ impl YellowstoneGrpc {
             handle_guard.take().ok_or_else(|| anyhow!("Failed to get subscription handle"))?;
         drop(handle_guard); // Release the lock before awaiting
 
-        // Wait for the subscription to complete
-        handle.join().await?;
-
-        Ok(())
-    }
-
-    // Helper method to check if error is recoverable
-    fn is_recoverable_error(error_msg: &str) -> bool {
-        error_msg.contains("INTERNAL_ERROR")
-            || error_msg.contains("h2 protocol error")
-            || error_msg.contains("connection reset")
-            || error_msg.contains("connection closed")
-            || error_msg.contains("timeout")
-            || error_msg.contains("stream closed")
-            || error_msg.contains("broken pipe")
+        // Wait for either the task to complete or an error to be received
+        tokio::select! {
+            join_result = handle.join() => {
+                // Task completed (either normally or panicked)
+                join_result.map_err(|e| anyhow!("Task panicked: {:?}", e))?;
+                Ok(())
+            }
+            error_result = error_rx => {
+                // Error received from the task
+                Err(error_result.unwrap_or_else(|_| anyhow!("Task panicked without sending error")))
+            }
+        }
     }
 
     /// Update subscription filters at runtime without reconnection
