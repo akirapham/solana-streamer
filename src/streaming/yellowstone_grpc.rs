@@ -227,7 +227,11 @@ impl YellowstoneGrpc {
         let mut using_backup = false;
 
         loop {
-            log::info!("Attempting subscription on endpoint: {} (attempt {})", current_endpoint, reconnect_attempts + 1);
+            log::info!(
+                "Attempting subscription on endpoint: {} (attempt {})",
+                current_endpoint,
+                reconnect_attempts + 1
+            );
             // Take the metrics handle for this attempt (None on retries)
             let metrics_for_this_attempt = metrics_handle.take();
             match self
@@ -263,17 +267,26 @@ impl YellowstoneGrpc {
 
                     if using_backup {
                         // Currently on backup, switch to primary
-                        log::warn!("Backup endpoint failed (attempt {}), switching to primary", reconnect_attempts);
+                        log::warn!(
+                            "Backup endpoint failed (attempt {}), switching to primary",
+                            reconnect_attempts
+                        );
                         current_endpoint = self.endpoint.clone();
                         using_backup = false;
                     } else if self.backup_endpoint.is_some() {
                         // Currently on primary, switch to backup
-                        log::warn!("Primary endpoint failed (attempt {}), switching to backup", reconnect_attempts);
+                        log::warn!(
+                            "Primary endpoint failed (attempt {}), switching to backup",
+                            reconnect_attempts
+                        );
                         current_endpoint = self.backup_endpoint.as_ref().unwrap().clone();
                         using_backup = true;
                     } else {
                         // No backup available, stay on primary
-                        log::warn!("No backup endpoint available, retrying primary (attempt {})", reconnect_attempts);
+                        log::warn!(
+                            "No backup endpoint available, retrying primary (attempt {})",
+                            reconnect_attempts
+                        );
                     }
 
                     // Exponential backoff with a reasonable cap
