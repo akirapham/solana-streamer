@@ -222,7 +222,7 @@ impl YellowstoneGrpc {
 
         // Recovery loop with endpoint switching
         let mut reconnect_attempts = 0;
-        let base_delay = std::time::Duration::from_secs(5);
+        let base_delay = std::time::Duration::from_secs(2);
         let mut current_endpoint = self.endpoint.clone();
         let mut using_backup = false;
 
@@ -249,8 +249,8 @@ impl YellowstoneGrpc {
                 .await
             {
                 Ok(_) => {
-                    log::info!("Subscription ended normally on endpoint: {}", current_endpoint);
-                    break;
+                    log::info!("Subscription ended normally on endpoint: {}, - treating as network error and retrying", current_endpoint);
+                    // continue to retry logic below
                 }
                 Err(e) => {
                     reconnect_attempts += 1;
@@ -290,7 +290,7 @@ impl YellowstoneGrpc {
                     }
 
                     // Exponential backoff with a reasonable cap
-                    let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(5)); // Cap at ~2 minutes
+                    let delay = base_delay * 2u32.pow((reconnect_attempts - 1).min(6)); // Cap at ~2 minutes
                     log::warn!("Retrying in {:?} on {}", delay, current_endpoint);
                     tokio::time::sleep(delay).await;
                 }
