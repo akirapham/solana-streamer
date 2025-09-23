@@ -140,6 +140,7 @@ pub enum EventType {
     AccountRaydiumClmmTickArrayState,
     AccountRaydiumCpmmAmmConfig,
     AccountRaydiumCpmmPoolState,
+    AccountRaydiumClmmTickBitmapExtension,
 
     NonceAccount,
     TokenAccount,
@@ -234,6 +235,9 @@ impl fmt::Display for EventType {
             EventType::TokenAccount => write!(f, "TokenAccount"),
             EventType::NonceAccount => write!(f, "NonceAccount"),
             EventType::BlockMeta => write!(f, "BlockMeta"),
+            EventType::AccountRaydiumClmmTickBitmapExtension => {
+                write!(f, "AccountRaydiumClmmTickBitmapExtension")
+            }
             EventType::Unknown => write!(f, "Unknown"),
         }
     }
@@ -386,7 +390,7 @@ pub fn parse_swap_data_from_next_instructions(
     let mut from_vault: Option<Pubkey> = None;
     let mut to_vault: Option<Pubkey> = None;
 
-    match_event!(&*event, {
+    match_event!(event, {
         BonkTradeEvent => |e: BonkTradeEvent| {
             user = Some(e.payer);
             from_mint = Some(e.base_token_mint);
@@ -553,7 +557,7 @@ pub fn parse_swap_data_from_next_grpc_instructions(
     let mut from_vault: Option<Pubkey> = None;
     let mut to_vault: Option<Pubkey> = None;
 
-    match_event!(&*event, {
+    match_event!(event, {
         BonkTradeEvent => |e: BonkTradeEvent| {
             user = Some(e.payer);
             from_mint = Some(e.base_token_mint);

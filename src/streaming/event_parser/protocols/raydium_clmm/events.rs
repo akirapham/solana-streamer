@@ -1,5 +1,7 @@
 use crate::streaming::event_parser::common::EventMetadata;
-use crate::streaming::event_parser::protocols::raydium_clmm::types::{PoolState, TickArrayState};
+use crate::streaming::event_parser::protocols::raydium_clmm::types::{
+    PoolState, TickArrayState, TickArraysBitampExtension,
+};
 use crate::{
     impl_unified_event, streaming::event_parser::protocols::raydium_clmm::types::AmmConfig,
 };
@@ -258,6 +260,18 @@ pub struct RaydiumClmmTickArrayStateAccountEvent {
 }
 impl_unified_event!(RaydiumClmmTickArrayStateAccountEvent,);
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RaydiumClmmTickArrayBitmapExtensionAccountEvent {
+    pub metadata: EventMetadata,
+    pub pubkey: Pubkey,
+    pub executable: bool,
+    pub lamports: u64,
+    pub owner: Pubkey,
+    pub rent_epoch: u64,
+    pub tick_array_bitmap_extension: TickArraysBitampExtension,
+}
+impl_unified_event!(RaydiumClmmTickArrayBitmapExtensionAccountEvent,);
+
 /// 事件鉴别器常量
 pub mod discriminators {
     // 指令鉴别器
@@ -274,4 +288,5 @@ pub mod discriminators {
     pub const AMM_CONFIG: &[u8] = &[218, 244, 33, 104, 203, 203, 43, 111];
     pub const POOL_STATE: &[u8] = &[247, 237, 227, 245, 215, 195, 222, 70];
     pub const TICK_ARRAY_STATE: &[u8] = &[192, 155, 85, 205, 49, 249, 129, 42];
+    pub const TICK_BITMAP_EXT: &[u8] = &[60, 150, 36, 219, 97, 128, 139, 153];
 }

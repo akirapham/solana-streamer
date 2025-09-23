@@ -189,6 +189,13 @@ impl AccountEventParser {
                     account_discriminator: crate::streaming::event_parser::protocols::raydium_clmm::discriminators::TICK_ARRAY_STATE,
                     account_parser: crate::streaming::event_parser::protocols::raydium_clmm::types::tick_array_state_parser,
                 },
+                AccountEventParseConfig {
+                    program_id: RAYDIUM_CLMM_PROGRAM_ID,
+                    protocol_type: ProtocolType::RaydiumClmm,
+                    event_type: EventType::AccountRaydiumClmmTickBitmapExtension,
+                    account_discriminator: crate::streaming::event_parser::protocols::raydium_clmm::discriminators::TICK_BITMAP_EXT,
+                    account_parser: crate::streaming::event_parser::protocols::raydium_clmm::types::tick_array_bitmap_extension_parser,
+                },
             ]);
             map.insert(Protocol::RaydiumAmmV4, vec![
                 AccountEventParseConfig {

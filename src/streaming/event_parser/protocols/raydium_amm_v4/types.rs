@@ -101,7 +101,7 @@ pub fn amm_info_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            amm_info: amm_info,
+            amm_info,
         }))
     } else {
         None

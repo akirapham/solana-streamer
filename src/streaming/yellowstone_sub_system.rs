@@ -100,26 +100,23 @@ impl YellowstoneGrpc {
     where
         F: Fn(SystemEvent) + Send + Sync,
     {
-        match event_pretty {
-            EventPretty::Transaction(transaction_pretty) => {
-                let tx = yellowstone_grpc_proto::convert_from::create_tx_with_meta(
-                    transaction_pretty.grpc_tx,
-                );
-                if let Ok(tx) = tx {
-                    let trade_raw: TransactionWithStatusMeta = tx;
-                    let meta = trade_raw.get_status_meta();
-                    if meta.is_none() {
-                        return Ok(());
-                    }
-                    let transaction = trade_raw.get_transaction();
-                    callback(SystemEvent::NewTransfer(TransferInfo {
-                        slot: transaction_pretty.slot,
-                        signature: transaction_pretty.signature.to_string(),
-                        tx: Some(transaction),
-                    }));
+        if let EventPretty::Transaction(transaction_pretty) = event_pretty {
+            let tx = yellowstone_grpc_proto::convert_from::create_tx_with_meta(
+                transaction_pretty.grpc_tx,
+            );
+            if let Ok(tx) = tx {
+                let trade_raw: TransactionWithStatusMeta = tx;
+                let meta = trade_raw.get_status_meta();
+                if meta.is_none() {
+                    return Ok(());
                 }
+                let transaction = trade_raw.get_transaction();
+                callback(SystemEvent::NewTransfer(TransferInfo {
+                    slot: transaction_pretty.slot,
+                    signature: transaction_pretty.signature.to_string(),
+                    tx: Some(transaction),
+                }));
             }
-            _ => {}
         }
         Ok(())
     }

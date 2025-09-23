@@ -53,6 +53,7 @@ impl Default for ConnectionConfig {
 
 /// Common client configuration
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct StreamClientConfig {
     /// Connection configuration
     pub connection: ConnectionConfig,
@@ -62,15 +63,6 @@ pub struct StreamClientConfig {
     pub enable_metrics: bool,
 }
 
-impl Default for StreamClientConfig {
-    fn default() -> Self {
-        Self {
-            connection: ConnectionConfig::default(),
-            backpressure: BackpressureConfig::default(),
-            enable_metrics: false,
-        }
-    }
-}
 
 impl StreamClientConfig {
     /// Creates a high-throughput configuration optimized for high-concurrency scenarios.

@@ -137,7 +137,7 @@ impl EventProcessor {
                   post_token_balances| {
                 if !events.is_empty() {
                     let event_count = events.len() as u64;
-                    let processing_time_us = events.get(0).unwrap().handle_us() as f64;
+                    let processing_time_us = events.first().unwrap().handle_us() as f64;
                     callback(events, accounts, post_balances, post_token_balances);
                     metrics_manager.update_metrics(
                         MetricsEventType::Transaction,
@@ -395,7 +395,7 @@ impl EventProcessor {
         match source {
             EventSource::Grpc => {
                 std::thread::spawn(move || {
-                    let mut worker_threads =
+                    let worker_threads =
                         std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); // 如果获取失败则回退到4个线程
 
                     let rt = tokio::runtime::Builder::new_multi_thread()

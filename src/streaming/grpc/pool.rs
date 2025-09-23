@@ -320,6 +320,12 @@ pub struct EventPrettyPool {
     transaction_pool: TransactionPrettyPool,
 }
 
+impl Default for EventPrettyPool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl EventPrettyPool {
     pub fn new() -> Self {
         Self {
@@ -373,7 +379,7 @@ impl EventPrettyPool {
         let mut pooled_account = self.acquire_account();
         pooled_account.reset_from_update(update);
         // 移动数据而不是克隆，避免多余的内存分配
-        let result = std::mem::replace(pooled_account.deref_mut(), AccountPretty::default());
+        let result = std::mem::take(pooled_account.deref_mut());
         result
     }
 
@@ -386,7 +392,7 @@ impl EventPrettyPool {
         let mut pooled_block = self.acquire_block();
         pooled_block.reset_from_update(update, block_time);
         // 移动数据而不是克隆
-        let result = std::mem::replace(pooled_block.deref_mut(), BlockMetaPretty::default());
+        let result = std::mem::take(pooled_block.deref_mut());
         result
     }
 
@@ -399,7 +405,7 @@ impl EventPrettyPool {
         let mut pooled_tx = self.acquire_transaction();
         pooled_tx.reset_from_update(update, block_time);
         // 移动数据而不是克隆
-        let result = std::mem::replace(pooled_tx.deref_mut(), TransactionPretty::default());
+        let result = std::mem::take(pooled_tx.deref_mut());
         result
     }
 }

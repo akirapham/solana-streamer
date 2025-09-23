@@ -91,7 +91,7 @@ pub fn pool_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            pool: pool,
+            pool,
         }))
     } else {
         None

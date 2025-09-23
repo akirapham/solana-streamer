@@ -51,7 +51,7 @@ pub fn amm_config_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            amm_config: amm_config,
+            amm_config,
         }))
     } else {
         None
@@ -109,7 +109,7 @@ pub fn pool_state_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            pool_state: pool_state,
+            pool_state,
         }))
     } else {
         None

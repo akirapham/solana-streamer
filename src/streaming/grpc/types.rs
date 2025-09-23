@@ -66,6 +66,7 @@ impl fmt::Debug for BlockMetaPretty {
 }
 
 #[derive(Clone)]
+#[derive(Default)]
 pub struct TransactionPretty {
     pub slot: u64,
     pub transaction_index: Option<u64>, // 新增：交易在slot中的索引
@@ -89,20 +90,6 @@ impl fmt::Debug for TransactionPretty {
     }
 }
 
-impl Default for TransactionPretty {
-    fn default() -> Self {
-        Self {
-            slot: 0,
-            transaction_index: None,
-            block_hash: String::new(),
-            block_time: None,
-            signature: Signature::default(),
-            is_vote: false,
-            grpc_tx: SubscribeUpdateTransactionInfo::default(),
-            recv_us: 0,
-        }
-    }
-}
 
 // impl From<SubscribeUpdateAccount> for AccountPretty {
 //     fn from(account: SubscribeUpdateAccount) -> Self {

@@ -7,7 +7,7 @@ use crate::streaming::{
         common::EventMetadata,
         protocols::raydium_clmm::{
             RaydiumClmmAmmConfigAccountEvent, RaydiumClmmPoolStateAccountEvent,
-            RaydiumClmmTickArrayStateAccountEvent,
+            RaydiumClmmTickArrayBitmapExtensionAccountEvent, RaydiumClmmTickArrayStateAccountEvent,
         },
         UnifiedEvent,
     },
@@ -52,7 +52,7 @@ pub fn amm_config_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            amm_config: amm_config,
+            amm_config,
         }))
     } else {
         None
@@ -140,7 +140,7 @@ pub fn pool_state_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            pool_state: pool_state,
+            pool_state,
         }))
     } else {
         None
@@ -148,6 +148,7 @@ pub fn pool_state_parser(
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+#[derive(Default)]
 pub struct TickState {
     pub tick: i32,
     pub liquidity_net: i128,
@@ -158,19 +159,6 @@ pub struct TickState {
     pub padding: [u32; 13],
 }
 
-impl Default for TickState {
-    fn default() -> Self {
-        Self {
-            tick: 0,
-            liquidity_net: 0,
-            liquidity_gross: 0,
-            fee_growth_outside0_x64: 0,
-            fee_growth_outside1_x64: 0,
-            reward_growths_outside_x64: [0; 3],
-            padding: [0; 13],
-        }
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
 pub struct TickArrayState {
@@ -223,7 +211,60 @@ pub fn tick_array_state_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            tick_array_state: tick_array_state,
+            tick_array_state,
+        }))
+    } else {
+        None
+    }
+}
+
+const EXTENSION_TICKARRAY_BITMAP_SIZE: usize = 14;
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct TickArraysBitampExtension {
+    pub pool_id: Pubkey,
+    /// Packed initialized tick array state for start_tick_index is positive
+    pub positive_tick_array_bitmap: [[u64; 8]; EXTENSION_TICKARRAY_BITMAP_SIZE],
+    /// Packed initialized tick array state for start_tick_index is negitive
+    pub negative_tick_array_bitmap: [[u64; 8]; EXTENSION_TICKARRAY_BITMAP_SIZE],
+}
+
+impl Default for TickArraysBitampExtension {
+    fn default() -> Self {
+        Self {
+            pool_id: Pubkey::default(),
+            positive_tick_array_bitmap: core::array::from_fn(|_| [0u64; 8]),
+            negative_tick_array_bitmap: core::array::from_fn(|_| [0u64; 8]),
+        }
+    }
+}
+
+pub const TICK_ARRAY_BITMAP_EXTENSION_SIZE: usize = 1824;
+
+pub fn tick_array_bitmap_extension_decode(data: &[u8]) -> Option<TickArraysBitampExtension> {
+    if data.len() < TICK_ARRAY_BITMAP_EXTENSION_SIZE {
+        return None;
+    }
+    borsh::from_slice::<TickArraysBitampExtension>(&data[..TICK_ARRAY_BITMAP_EXTENSION_SIZE]).ok()
+}
+
+pub fn tick_array_bitmap_extension_parser(
+    account: &AccountPretty,
+    metadata: EventMetadata,
+) -> Option<Box<dyn UnifiedEvent>> {
+    if account.data.len() < TICK_ARRAY_BITMAP_EXTENSION_SIZE + 8 {
+        return None;
+    }
+    if let Some(tick_array_bitmap_extension) =
+        tick_array_bitmap_extension_decode(&account.data[8..TICK_ARRAY_BITMAP_EXTENSION_SIZE + 8])
+    {
+        Some(Box::new(RaydiumClmmTickArrayBitmapExtensionAccountEvent {
+            metadata,
+            pubkey: account.pubkey,
+            executable: account.executable,
+            lamports: account.lamports,
+            owner: account.owner,
+            rent_epoch: account.rent_epoch,
+            tick_array_bitmap_extension,
         }))
     } else {
         None

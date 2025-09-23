@@ -234,7 +234,7 @@ impl EventParser {
                     if self.should_handle(&program_id) {
                         let mut instruction_events = self.parse_events_from_grpc_instruction(
                             instruction,
-                            &accounts,
+                            accounts,
                             signature,
                             slot.unwrap_or(0),
                             block_time,
@@ -262,7 +262,7 @@ impl EventParser {
                                     };
                                 let mut inner_events = self.parse_events_from_grpc_instruction(
                                     &instruction,
-                                    &accounts,
+                                    accounts,
                                     signature,
                                     slot.unwrap_or(0),
                                     block_time,
@@ -271,7 +271,7 @@ impl EventParser {
                                     Some(inner_index as i64),
                                     bot_wallet,
                                     transaction_index,
-                                    Some(&inner_instructions),
+                                    Some(inner_instructions),
                                 )?;
                                 all_events.append(&mut inner_events);
                             }
@@ -348,7 +348,7 @@ impl EventParser {
                                 Some(inner_index as i64),
                                 bot_wallet,
                                 transaction_index,
-                                Some(&inner_instructions),
+                                Some(inner_instructions),
                                 Arc::clone(&callback),
                             )?;
                         }
@@ -550,7 +550,7 @@ impl EventParser {
                 let instructions = &message.instructions;
                 let mut ix_events = self
                     .parse_instruction_events_from_grpc_transaction(
-                        &instructions,
+                        instructions,
                         signature,
                         slot,
                         block_time,
@@ -657,7 +657,7 @@ impl EventParser {
         let inner_instructions_arc = Arc::new(inner_instructions);
 
         let slot = transaction.slot;
-        let block_time = transaction.block_time.map(|t| Timestamp { seconds: t as i64, nanos: 0 });
+        let block_time = transaction.block_time.map(|t| Timestamp { seconds: t, nanos: 0 });
         let recv_us = get_high_perf_clock();
         let bot_wallet = None;
         let transaction_index = None;
@@ -943,7 +943,7 @@ impl EventParser {
                                 transaction_index,
                                 &config,
                             );
-                            if result.len() > 0 {
+                            if !result.is_empty() {
                                 return Some(result[0].clone());
                             }
                         }
@@ -956,7 +956,7 @@ impl EventParser {
                                 &*event,
                                 inner_instructions_ref,
                                 inner_index.unwrap_or(-1_i64) as i8,
-                                &accounts,
+                                accounts,
                             )
                         } else {
                             None
@@ -1074,7 +1074,7 @@ impl EventParser {
                     let inner_event_handle = s.spawn(|| {
                         for inner_instruction in inner_instructions_ref.instructions.iter() {
                             let result = self.parse_events_from_grpc_inner_instruction(
-                                &inner_instruction,
+                                inner_instruction,
                                 signature,
                                 slot,
                                 block_time,
@@ -1084,7 +1084,7 @@ impl EventParser {
                                 transaction_index,
                                 &config,
                             );
-                            if result.len() > 0 {
+                            if !result.is_empty() {
                                 return Some(result[0].clone());
                             }
                         }
@@ -1097,7 +1097,7 @@ impl EventParser {
                                 &*event,
                                 inner_instructions_ref,
                                 inner_index.unwrap_or(-1_i64) as i8,
-                                &accounts,
+                                accounts,
                             )
                         } else {
                             None
