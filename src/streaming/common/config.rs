@@ -52,8 +52,7 @@ impl Default for ConnectionConfig {
 }
 
 /// Common client configuration
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct StreamClientConfig {
     /// Connection configuration
     pub connection: ConnectionConfig,
@@ -62,7 +61,6 @@ pub struct StreamClientConfig {
     /// Whether performance monitoring is enabled (default: false)
     pub enable_metrics: bool,
 }
-
 
 impl StreamClientConfig {
     /// Creates a high-throughput configuration optimized for high-concurrency scenarios.

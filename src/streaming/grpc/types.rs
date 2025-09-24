@@ -65,8 +65,7 @@ impl fmt::Debug for BlockMetaPretty {
     }
 }
 
-#[derive(Clone)]
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct TransactionPretty {
     pub slot: u64,
     pub transaction_index: Option<u64>, // 新增：交易在slot中的索引
@@ -89,7 +88,6 @@ impl fmt::Debug for TransactionPretty {
             .finish()
     }
 }
-
 
 // impl From<SubscribeUpdateAccount> for AccountPretty {
 //     fn from(account: SubscribeUpdateAccount) -> Self {

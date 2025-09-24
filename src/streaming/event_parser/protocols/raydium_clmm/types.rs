@@ -147,8 +147,7 @@ pub fn pool_state_parser(
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
-#[derive(Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, Default)]
 pub struct TickState {
     pub tick: i32,
     pub liquidity_net: i128,
@@ -158,7 +157,6 @@ pub struct TickState {
     pub reward_growths_outside_x64: [u128; 3],
     pub padding: [u32; 13],
 }
-
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
 pub struct TickArrayState {
