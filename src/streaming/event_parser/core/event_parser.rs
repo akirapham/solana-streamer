@@ -13,6 +13,7 @@ use crate::streaming::{
         },
         protocols::{
             bonk::{parser::BONK_PROGRAM_ID, BonkPoolCreateEvent, BonkTradeEvent},
+            orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID,
             pumpfun::{parser::PUMPFUN_PROGRAM_ID, PumpFunCreateTokenEvent, PumpFunTradeEvent},
             pumpswap::{parser::PUMPSWAP_PROGRAM_ID, PumpSwapBuyEvent, PumpSwapSellEvent},
             raydium_amm_v4::parser::RAYDIUM_AMM_V4_PROGRAM_ID,
@@ -156,6 +157,15 @@ pub static EVENT_PARSERS: LazyLock<HashMap<Protocol, (Pubkey, &[GenericEventPars
                 crate::streaming::event_parser::protocols::raydium_amm_v4::parser::CONFIGS,
             ),
         );
+
+        parsers.insert(
+            Protocol::OrcaWhirlpools,
+            (
+                ORCA_WHIRLPOOL_PROGRAM_ID,
+                crate::streaming::event_parser::protocols::orca_whirlpools::parser::CONFIGS,
+            ),
+        );
+
         parsers
     });
 

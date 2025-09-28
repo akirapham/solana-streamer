@@ -1,5 +1,6 @@
 pub mod block;
 pub mod bonk;
+pub mod orca_whirlpools;
 pub mod pumpfun;
 pub mod pumpswap;
 pub mod raydium_amm_v4;

@@ -67,6 +67,7 @@ pub enum ProtocolType {
     RaydiumCpmm,
     RaydiumClmm,
     RaydiumAmmV4,
+    OrcaWhirlpools,
     Common,
 }
 
@@ -125,6 +126,23 @@ pub enum EventType {
     RaydiumAmmV4Withdraw,
     RaydiumAmmV4WithdrawPnl,
 
+    // Orca Whirlpools events
+    OrcaWhirlpoolsSwap,
+    OrcaWhirlpoolsSwapV2,
+    OrcaWhirlpoolsTwoHopSwap,
+    OrcaWhirlpoolsTwoHopSwapV2,
+    OrcaWhirlpoolsInitializePool,
+    OrcaWhirlpoolsInitializePoolV2,
+    OrcaWhirlpoolsOpenPosition,
+    OrcaWhirlpoolsIncreaseLiquidity,
+    OrcaWhirlpoolsIncreaseLiquidityV2,
+    OrcaWhirlpoolsDecreaseLiquidity,
+    OrcaWhirlpoolsDecreaseLiquidityV2,
+    OrcaWhirlpoolsCollectFees,
+    OrcaWhirlpoolsCollectFeesV2,
+    OrcaWhirlpoolsCollectProtocolFees,
+    OrcaWhirlpoolsCollectProtocolFeesV2,
+
     // Account events
     AccountRaydiumAmmV4AmmInfo,
     AccountPumpSwapGlobalConfig,
@@ -141,6 +159,9 @@ pub enum EventType {
     AccountRaydiumCpmmAmmConfig,
     AccountRaydiumCpmmPoolState,
     AccountRaydiumClmmTickBitmapExtension,
+    AccountOrcaWhirlpoolsAmmConfig,
+    AccountOrcaWhirlpoolsPoolState,
+    AccountOrcaWhirlpoolsTickArrayState,
 
     NonceAccount,
     TokenAccount,
@@ -165,6 +186,10 @@ pub const ACCOUNT_EVENT_TYPES: &[EventType] = &[
     EventType::AccountRaydiumClmmTickArrayState,
     EventType::AccountRaydiumCpmmAmmConfig,
     EventType::AccountRaydiumCpmmPoolState,
+    EventType::AccountRaydiumClmmTickBitmapExtension,
+    EventType::AccountOrcaWhirlpoolsAmmConfig,
+    EventType::AccountOrcaWhirlpoolsPoolState,
+    EventType::AccountOrcaWhirlpoolsTickArrayState,
     EventType::TokenAccount,
     EventType::NonceAccount,
 ];
@@ -216,6 +241,14 @@ impl fmt::Display for EventType {
             EventType::RaydiumAmmV4Initialize2 => write!(f, "RaydiumAmmV4Initialize2"),
             EventType::RaydiumAmmV4Withdraw => write!(f, "RaydiumAmmV4Withdraw"),
             EventType::RaydiumAmmV4WithdrawPnl => write!(f, "RaydiumAmmV4WithdrawPnl"),
+            EventType::OrcaWhirlpoolsSwap => write!(f, "OrcaWhirlpoolsSwap"),
+            EventType::OrcaWhirlpoolsSwapV2 => write!(f, "OrcaWhirlpoolsSwapV2"),
+            EventType::OrcaWhirlpoolsTwoHopSwap => write!(f, "OrcaWhirlpoolsTwoHopSwap"),
+            EventType::OrcaWhirlpoolsTwoHopSwapV2 => write!(f, "OrcaWhirlpoolsTwoHopSwapV2"),
+            EventType::OrcaWhirlpoolsInitializePool => write!(f, "OrcaWhirlpoolsInitializePool"),
+            EventType::OrcaWhirlpoolsInitializePoolV2 => {
+                write!(f, "OrcaWhirlpoolsInitializePoolV2")
+            }
             EventType::AccountRaydiumAmmV4AmmInfo => write!(f, "AccountRaydiumAmmV4AmmInfo"),
             EventType::AccountPumpSwapGlobalConfig => write!(f, "AccountPumpSwapGlobalConfig"),
             EventType::AccountPumpSwapPool => write!(f, "AccountPumpSwapPool"),
@@ -238,7 +271,37 @@ impl fmt::Display for EventType {
             EventType::AccountRaydiumClmmTickBitmapExtension => {
                 write!(f, "AccountRaydiumClmmTickBitmapExtension")
             }
+            EventType::AccountOrcaWhirlpoolsAmmConfig => {
+                write!(f, "AccountOrcaWhirlpoolsAmmConfig")
+            }
+            EventType::AccountOrcaWhirlpoolsPoolState => {
+                write!(f, "AccountOrcaWhirlpoolsPoolState")
+            }
+            EventType::AccountOrcaWhirlpoolsTickArrayState => {
+                write!(f, "AccountOrcaWhirlpoolsTickArrayState")
+            }
             EventType::Unknown => write!(f, "Unknown"),
+            EventType::OrcaWhirlpoolsOpenPosition => write!(f, "OrcaWhirlpoolsOpenPosition"),
+            EventType::OrcaWhirlpoolsIncreaseLiquidity => {
+                write!(f, "OrcaWhirlpoolsIncreaseLiquidity")
+            }
+            EventType::OrcaWhirlpoolsIncreaseLiquidityV2 => {
+                write!(f, "OrcaWhirlpoolsIncreaseLiquidityV2")
+            }
+            EventType::OrcaWhirlpoolsDecreaseLiquidity => {
+                write!(f, "OrcaWhirlpoolsDecreaseLiquidity")
+            }
+            EventType::OrcaWhirlpoolsDecreaseLiquidityV2 => {
+                write!(f, "OrcaWhirlpoolsDecreaseLiquidityV2")
+            }
+            EventType::OrcaWhirlpoolsCollectFees => write!(f, "OrcaWhirlpoolsCollectFees"),
+            EventType::OrcaWhirlpoolsCollectFeesV2 => write!(f, "OrcaWhirlpoolsCollectFeesV2"),
+            EventType::OrcaWhirlpoolsCollectProtocolFees => {
+                write!(f, "OrcaWhirlpoolsCollectProtocolFees")
+            }
+            EventType::OrcaWhirlpoolsCollectProtocolFeesV2 => {
+                write!(f, "OrcaWhirlpoolsCollectProtocolFeesV2")
+            }
         }
     }
 }

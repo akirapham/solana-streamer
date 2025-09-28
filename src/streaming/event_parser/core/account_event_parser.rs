@@ -5,6 +5,7 @@ use crate::streaming::event_parser::common::high_performance_clock::elapsed_micr
 use crate::streaming::event_parser::common::{EventMetadata, EventType, ProtocolType};
 use crate::streaming::event_parser::core::traits::UnifiedEvent;
 use crate::streaming::event_parser::protocols::bonk::parser::BONK_PROGRAM_ID;
+use crate::streaming::event_parser::protocols::orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::pumpfun::parser::PUMPFUN_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::pumpswap::parser::PUMPSWAP_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::raydium_amm_v4::parser::RAYDIUM_AMM_V4_PROGRAM_ID;
@@ -23,6 +24,7 @@ use spl_token_2022::{
 };
 use std::collections::HashMap;
 use std::sync::OnceLock;
+use std::vec;
 
 /// 通用事件解析器配置
 #[derive(Debug, Clone)]
@@ -204,6 +206,29 @@ impl AccountEventParser {
                     event_type: EventType::AccountRaydiumAmmV4AmmInfo,
                     account_discriminator: crate::streaming::event_parser::protocols::raydium_amm_v4::discriminators::AMM_INFO,
                     account_parser: crate::streaming::event_parser::protocols::raydium_amm_v4::types::amm_info_parser,
+                },
+            ]);
+            map.insert(Protocol::OrcaWhirlpools, vec![
+                AccountEventParseConfig {
+                    program_id: ORCA_WHIRLPOOL_PROGRAM_ID,
+                    protocol_type: ProtocolType::OrcaWhirlpools,
+                    event_type: EventType::AccountOrcaWhirlpoolsAmmConfig,
+                    account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::WHIRLPOOLS_CONFIG,
+                    account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::whirlpool_config_parser,
+                },
+                AccountEventParseConfig {
+                    program_id: ORCA_WHIRLPOOL_PROGRAM_ID,
+                    protocol_type: ProtocolType::OrcaWhirlpools,
+                    event_type: EventType::AccountOrcaWhirlpoolsPoolState,
+                    account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::POOL_STATE,
+                    account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::whirlpool_pool_state_parser,
+                },
+                AccountEventParseConfig {
+                    program_id: ORCA_WHIRLPOOL_PROGRAM_ID,
+                    protocol_type: ProtocolType::OrcaWhirlpools,
+                    event_type: EventType::AccountOrcaWhirlpoolsTickArrayState,
+                    account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::TICK_ARRAY_STATE,
+                    account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::tick_array_parser,
                 },
             ]);
             map
