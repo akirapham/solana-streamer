@@ -1,7 +1,6 @@
 use crate::streaming::event_parser::{
     common::{
-        read_i32_le, read_option_bool, read_u128_le, read_u16_le, read_u64_le, read_u8_le,
-        EventMetadata, EventType, ProtocolType,
+        read_u128_le, read_u16_le, read_u64_le, read_u8_le, EventMetadata, EventType, ProtocolType,
     },
     core::event_parser::GenericEventParseConfig,
     protocols::orca_whirlpools::{
@@ -231,7 +230,7 @@ fn parse_initialize_pool_v2_instruction(
     let initial_sqrt_price = read_u128_le(data, 2)?;
 
     // Extract account keys based on the struct definition
-    let whirlpools_config = accounts.get(0).copied()?;
+    let whirlpools_config = accounts.first().copied()?;
     let token_mint_a = accounts.get(1).copied()?;
     let token_mint_b = accounts.get(2).copied()?;
     let token_badge_a = accounts.get(3).copied()?;
@@ -324,7 +323,7 @@ fn parse_increase_liquidity_v2_instruction(
     }
 
     // Extract account keys based on the struct definition
-    let whirlpool = accounts.get(0).copied()?;
+    let whirlpool = accounts.first().copied()?;
     let token_program_a = accounts.get(1).copied()?;
     let token_program_b = accounts.get(2).copied()?;
     let memo_program = accounts.get(3).copied()?;
@@ -423,7 +422,7 @@ fn parse_decrease_liquidity_v2_instruction(
     }
 
     // Extract account keys based on the struct definition
-    let whirlpool = accounts.get(0).copied()?;
+    let whirlpool = accounts.first().copied()?;
     let token_program_a = accounts.get(1).copied()?;
     let token_program_b = accounts.get(2).copied()?;
     let memo_program = accounts.get(3).copied()?;
@@ -481,7 +480,7 @@ fn parse_swap_instruction(
     let a_to_b = read_u8_le(data, 33)? == 1;
 
     // Extract account keys based on the struct definition
-    let token_program = accounts.get(0).copied()?;
+    let token_program = accounts.first().copied()?;
     let token_authority = accounts.get(1).copied()?;
     let whirlpool = accounts.get(2).copied()?;
     let token_owner_account_a = accounts.get(3).copied()?;
@@ -543,7 +542,7 @@ fn parse_swap_v2_instruction(
     }
 
     // Extract account keys based on the struct definition
-    let token_program_a = accounts.get(0).copied()?;
+    let token_program_a = accounts.first().copied()?;
     let token_program_b = accounts.get(1).copied()?;
     let memo_program = accounts.get(2).copied()?;
     let token_authority = accounts.get(3).copied()?;
@@ -605,7 +604,7 @@ fn parse_two_hop_swap_instruction(
     let sqrt_price_limit_two = read_u128_le(data, 35)?;
 
     // Extract account keys based on the struct definition
-    let token_program = accounts.get(0).copied()?;
+    let token_program = accounts.first().copied()?;
     let token_authority = accounts.get(1).copied()?;
     let whirlpool_one = accounts.get(2).copied()?;
     let whirlpool_two = accounts.get(3).copied()?;
@@ -676,7 +675,7 @@ fn parse_two_hop_swap_v2_instruction(
     let a_to_b_two = read_u8_le(data, 18)? == 1;
 
     // Extract account keys based on the struct definition
-    let whirlpool_one = accounts.get(0).copied()?;
+    let whirlpool_one = accounts.first().copied()?;
     let whirlpool_two = accounts.get(1).copied()?;
     let token_mint_input = accounts.get(2).copied()?;
     let token_mint_intermediate = accounts.get(3).copied()?;
@@ -779,7 +778,7 @@ fn parse_collect_fees_v2_instruction(
     }
 
     // Extract account keys based on the struct definition
-    let whirlpool = accounts.get(0).copied()?;
+    let whirlpool = accounts.first().copied()?;
     let position_authority = accounts.get(1).copied()?;
     let position = accounts.get(2).copied()?;
     let position_token_account = accounts.get(3).copied()?;
@@ -855,7 +854,7 @@ fn parse_collect_protocol_fees_v2_instruction(
     }
 
     // Extract account keys based on the struct definition
-    let whirlpool_config = accounts.get(0).copied()?;
+    let whirlpool_config = accounts.first().copied()?;
     let whirlpool = accounts.get(1).copied()?;
     let collect_protocol_fees_authority = accounts.get(2).copied()?;
     let token_mint_a = accounts.get(3).copied()?;

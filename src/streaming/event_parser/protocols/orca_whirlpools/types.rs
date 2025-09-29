@@ -50,7 +50,7 @@ pub fn whirlpool_config_parser(
             lamports: account.lamports,
             owner: account.owner,
             rent_epoch: account.rent_epoch,
-            whirlpool_config: whirlpool_config,
+            whirlpool_config,
         }))
     } else {
         None

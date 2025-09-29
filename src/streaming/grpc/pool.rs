@@ -22,12 +22,6 @@ pub struct PooledObject<T> {
     max_size: usize,
 }
 
-impl<T> PooledObject<T> {
-    fn new(object: Box<T>, pool: Arc<Mutex<VecDeque<Box<T>>>>, max_size: usize) -> Self {
-        Self { object: Some(object), pool, max_size }
-    }
-}
-
 impl<T> Drop for PooledObject<T> {
     fn drop(&mut self) {
         if let Some(obj) = self.object.take() {
