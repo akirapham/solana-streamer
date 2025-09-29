@@ -191,7 +191,7 @@ fn parse_initialize_pool_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 19 || accounts.len() < 14 {
+    if data.len() < 19 || accounts.len() < 11 {
         return None;
     }
 
@@ -223,7 +223,7 @@ fn parse_initialize_pool_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 19 || accounts.len() < 16 {
+    if data.len() < 19 || accounts.len() < 11 {
         return None;
     }
 
@@ -272,7 +272,7 @@ fn parse_increase_liquidity_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 32 || accounts.len() < 14 {
+    if data.len() < 32 || accounts.len() < 11 {
         return None;
     }
 
@@ -304,7 +304,7 @@ fn parse_increase_liquidity_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 32 || accounts.len() < 19 {
+    if data.len() < 32 || accounts.len() < 15 {
         return None;
     }
 
@@ -371,7 +371,7 @@ fn parse_decrease_liquidity_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 32 || accounts.len() < 14 {
+    if data.len() < 32 || accounts.len() < 11 {
         return None;
     }
 
@@ -403,7 +403,7 @@ fn parse_decrease_liquidity_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 32 || accounts.len() < 19 {
+    if data.len() < 32 || accounts.len() < 15 {
         return None;
     }
 
@@ -470,7 +470,7 @@ fn parse_swap_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 34 || accounts.len() < 15 {
+    if data.len() < 34 || accounts.len() < 11 {
         return None;
     }
 
@@ -592,7 +592,7 @@ fn parse_two_hop_swap_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 66 || accounts.len() < 22 {
+    if data.len() < 66 || accounts.len() < 20 {
         return None;
     }
 
@@ -665,7 +665,7 @@ fn parse_two_hop_swap_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if data.len() < 18 || accounts.len() < 25 {
+    if data.len() < 18 || accounts.len() < 24 {
         return None;
     }
 
@@ -765,7 +765,7 @@ fn parse_collect_fees_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if accounts.len() < 14 {
+    if accounts.len() < 12 {
         return None;
     }
 
@@ -841,7 +841,7 @@ fn parse_collect_protocol_fees_v2_instruction(
     accounts: &[Pubkey],
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if accounts.len() < 14 {
+    if accounts.len() < 12 {
         return None;
     }
 
