@@ -5,6 +5,7 @@ use crate::streaming::event_parser::common::high_performance_clock::elapsed_micr
 use crate::streaming::event_parser::common::{EventMetadata, EventType, ProtocolType};
 use crate::streaming::event_parser::core::traits::UnifiedEvent;
 use crate::streaming::event_parser::protocols::bonk::parser::BONK_PROGRAM_ID;
+use crate::streaming::event_parser::protocols::meteora_dbc::parser::DBC_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::pumpfun::parser::PUMPFUN_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::pumpswap::parser::PUMPSWAP_PROGRAM_ID;
@@ -229,6 +230,25 @@ impl AccountEventParser {
                     event_type: EventType::AccountOrcaWhirlpoolsTickArrayState,
                     account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::TICK_ARRAY_STATE,
                     account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::tick_array_parser,
+                },
+            ]);
+            map.insert(Protocol::MeteoraDbc, vec![
+                // PoolConfig
+                // VirtualPool
+                // Config
+                AccountEventParseConfig {
+                    program_id: DBC_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDbc,
+                    event_type: EventType::AccountMeteoraDbcVirtualPool,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dbc::discriminators::VIRTUAL_POOL,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dbc::types::virtual_pool_parser,
+                },
+                AccountEventParseConfig {
+                    program_id: DBC_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDbc,
+                    event_type: EventType::AccountMeteoraDbcPoolConfig,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dbc::discriminators::POOL_CONFIG,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dbc::types::pool_config_parser,
                 },
             ]);
             map

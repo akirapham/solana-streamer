@@ -68,6 +68,7 @@ pub enum ProtocolType {
     RaydiumClmm,
     RaydiumAmmV4,
     OrcaWhirlpools,
+    MeteoraDbc,
     Common,
 }
 
@@ -162,6 +163,8 @@ pub enum EventType {
     AccountOrcaWhirlpoolsAmmConfig,
     AccountOrcaWhirlpoolsPoolState,
     AccountOrcaWhirlpoolsTickArrayState,
+    AccountMeteoraDbcVirtualPool,
+    AccountMeteoraDbcPoolConfig,
 
     NonceAccount,
     TokenAccount,
@@ -190,6 +193,8 @@ pub const ACCOUNT_EVENT_TYPES: &[EventType] = &[
     EventType::AccountOrcaWhirlpoolsAmmConfig,
     EventType::AccountOrcaWhirlpoolsPoolState,
     EventType::AccountOrcaWhirlpoolsTickArrayState,
+    EventType::AccountMeteoraDbcVirtualPool,
+    EventType::AccountMeteoraDbcPoolConfig,
     EventType::TokenAccount,
     EventType::NonceAccount,
 ];
@@ -302,6 +307,8 @@ impl fmt::Display for EventType {
             EventType::OrcaWhirlpoolsCollectProtocolFeesV2 => {
                 write!(f, "OrcaWhirlpoolsCollectProtocolFeesV2")
             }
+            EventType::AccountMeteoraDbcVirtualPool => write!(f, "AccountMeteoraDbcVirtualPool"),
+            EventType::AccountMeteoraDbcPoolConfig => write!(f, "AccountMeteoraDbcPoolConfig"),
         }
     }
 }
