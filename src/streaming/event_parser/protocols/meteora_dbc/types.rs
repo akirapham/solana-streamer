@@ -1,5 +1,4 @@
 use borsh::BorshDeserialize;
-use serde::{Deserialize, Serialize};
 use solana_sdk::pubkey::Pubkey;
 
 use crate::streaming::{

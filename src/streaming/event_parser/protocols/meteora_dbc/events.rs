@@ -4,7 +4,6 @@ use crate::{
     impl_unified_event, streaming::event_parser::protocols::meteora_dbc::types::VirtualPool,
 };
 use borsh::BorshDeserialize;
-use serde::{Deserialize, Serialize};
 use solana_sdk::pubkey::Pubkey;
 
 // Account event for Meteora DBC Virtual Pool
