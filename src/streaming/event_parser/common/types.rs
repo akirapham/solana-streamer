@@ -163,6 +163,7 @@ pub enum EventType {
     AccountOrcaWhirlpoolsAmmConfig,
     AccountOrcaWhirlpoolsPoolState,
     AccountOrcaWhirlpoolsTickArrayState,
+    AccountOrcaWhirlpoolsOracleState,
     AccountMeteoraDbcVirtualPool,
     AccountMeteoraDbcPoolConfig,
 
@@ -193,6 +194,7 @@ pub const ACCOUNT_EVENT_TYPES: &[EventType] = &[
     EventType::AccountOrcaWhirlpoolsAmmConfig,
     EventType::AccountOrcaWhirlpoolsPoolState,
     EventType::AccountOrcaWhirlpoolsTickArrayState,
+    EventType::AccountOrcaWhirlpoolsOracleState,
     EventType::AccountMeteoraDbcVirtualPool,
     EventType::AccountMeteoraDbcPoolConfig,
     EventType::TokenAccount,
@@ -284,6 +286,9 @@ impl fmt::Display for EventType {
             }
             EventType::AccountOrcaWhirlpoolsTickArrayState => {
                 write!(f, "AccountOrcaWhirlpoolsTickArrayState")
+            }
+            EventType::AccountOrcaWhirlpoolsOracleState => {
+                write!(f, "AccountOrcaWhirlpoolsOracleState")
             }
             EventType::Unknown => write!(f, "Unknown"),
             EventType::OrcaWhirlpoolsOpenPosition => write!(f, "OrcaWhirlpoolsOpenPosition"),

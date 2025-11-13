@@ -1,4 +1,4 @@
-use borsh::BorshDeserialize;
+use borsh::{BorshDeserialize, BorshSerialize};
 use serde::{Deserialize, Serialize};
 use solana_sdk::pubkey::Pubkey;
 
@@ -7,14 +7,14 @@ use crate::streaming::{
         common::EventMetadata,
         protocols::orca_whirlpools::{
             WhirlpoolConfigAccountEvent, WhirlpoolPoolStateAccountEvent,
-            WhirlpoolTickArrayStateAccountEvent,
+            WhirlpoolTickArrayStateAccountEvent, WhirlpoolOracleStateAccountEvent,
         },
         UnifiedEvent,
     },
     grpc::AccountPretty,
 };
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
 pub struct WhirlpoolConfig {
     pub fee_authority: Pubkey,
     pub collect_protocol_fees_authority: Pubkey,
@@ -59,7 +59,7 @@ pub fn whirlpool_config_parser(
 
 pub const NUM_REWARDS: usize = 3;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
 pub struct WhirlpoolPoolState {
     pub whirlpools_config: Pubkey, // 32
     pub whirlpool_bump: [u8; 1],   // 1
@@ -104,12 +104,13 @@ pub struct WhirlpoolPoolState {
 
 pub const WHIRLPOOL_POOL_STATE_SIZE: usize = 261 + 384;
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize)]
+#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
 pub struct WhirlpoolRewardInfo {
     /// Reward token mint.
     pub mint: Pubkey,
     /// Reward vault token account.
     pub vault: Pubkey,
+
     /// Authority account that has permission to initialize the reward and set emissions.
     pub authority: Pubkey,
     /// Q64.64 number that indicates how many tokens per second are earned per unit of liquidity.
@@ -152,7 +153,7 @@ pub fn whirlpool_pool_state_parser(
 
 pub const TICK_ARRAY_SIZE: usize = 88;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, BorshDeserialize, Copy)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, BorshDeserialize, Copy, BorshSerialize)]
 pub struct Tick {
     pub initialized: bool,     // 1
     pub liquidity_net: i128,   // 16
@@ -169,7 +170,7 @@ pub struct Tick {
 
 pub const TICK_SIZE: usize = 113;
 
-#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, BorshSerialize)]
 pub struct TickArrayState {
     pub start_tick_index: i32,
     pub ticks: [Tick; TICK_ARRAY_SIZE],
@@ -214,6 +215,101 @@ pub fn tick_array_parser(
         }))
     } else {
         log::info!("Failed to decode tick array account: {}", account.pubkey);
+        None
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, BorshSerialize)]
+pub struct OracleState {
+    pub whirlpool: Pubkey,
+    pub trade_enable_timestamp: u64,
+    pub adaptive_fee_constants: AdaptiveFeeConstants,
+    pub adaptive_fee_variables: AdaptiveFeeVariables,
+    // Reserved for future use
+    pub reserved: [u8; 128],
+}
+
+impl Default for OracleState {
+    fn default() -> Self {
+        Self {
+            whirlpool: Pubkey::default(),
+            trade_enable_timestamp: 0,
+            adaptive_fee_constants: AdaptiveFeeConstants::default(),
+            adaptive_fee_variables: AdaptiveFeeVariables::default(),
+            reserved: [0u8; 128],
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+pub struct AdaptiveFeeConstants {
+    // Period determine high frequency trading time window
+    // The unit of time is "seconds" and is applied to the chain's block time
+    pub filter_period: u16,
+    // Period determine when the adaptive fee start decrease
+    // The unit of time is "seconds" and is applied to the chain's block time
+    pub decay_period: u16,
+    // Adaptive fee rate decrement rate
+    pub reduction_factor: u16,
+    // Used to scale the adaptive fee component
+    pub adaptive_fee_control_factor: u32,
+    // Maximum number of ticks crossed can be accumulated
+    // Used to cap adaptive fee rate
+    pub max_volatility_accumulator: u32,
+    // Tick group index is defined as floor(tick_index / tick_group_size)
+    pub tick_group_size: u16,
+    // Major swap threshold in tick
+    pub major_swap_threshold_ticks: u16,
+    // Reserved for future use
+    pub reserved: [u8; 16],
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+pub struct AdaptiveFeeVariables {
+    // Last timestamp (block time) when volatility_reference and tick_group_index_reference were updated
+    pub last_reference_update_timestamp: u64,
+    // Last timestamp (block time) when major swap was executed
+    pub last_major_swap_timestamp: u64,
+    // Volatility reference is decayed volatility accumulator
+    pub volatility_reference: u32,
+    // Active tick group index of last swap
+    pub tick_group_index_reference: i32,
+    // Volatility accumulator measure the number of tick group crossed since reference tick group index (scaled)
+    pub volatility_accumulator: u32,
+    // Reserved for future use
+    pub reserved: [u8; 16],
+}
+
+pub const ORACLE_SIZE: usize = 246;
+
+pub fn oracle_decode(data: &[u8]) -> Option<OracleState> {
+    if data.len() < ORACLE_SIZE {
+        return None;
+    }
+    borsh::from_slice::<OracleState>(&data[..ORACLE_SIZE]).ok()
+}
+
+pub fn oracle_parser(
+    account: &AccountPretty,
+    metadata: EventMetadata,
+) -> Option<Box<dyn UnifiedEvent>> {
+    if account.data.len() < ORACLE_SIZE {
+        return None;
+    }
+
+    if let Some(oracle_state) =
+        oracle_decode(&account.data[8..ORACLE_SIZE + 8])
+    {
+        Some(Box::new(WhirlpoolOracleStateAccountEvent {
+            metadata,
+            pubkey: account.pubkey,
+            executable: account.executable,
+            lamports: account.lamports,
+            owner: account.owner,
+            rent_epoch: account.rent_epoch,
+            oracle_state,
+        }))
+    } else {
         None
     }
 }

@@ -296,9 +296,6 @@ impl YellowstoneGrpc {
                 }
             }
         }
-
-        self.active_subscription.store(false, Ordering::Release);
-        Ok(())
     }
 
     /// Helper method that updates subscription manager and creates subscription

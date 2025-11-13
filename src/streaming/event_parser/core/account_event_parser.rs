@@ -231,6 +231,13 @@ impl AccountEventParser {
                     account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::TICK_ARRAY_STATE,
                     account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::tick_array_parser,
                 },
+                AccountEventParseConfig {
+                    program_id: ORCA_WHIRLPOOL_PROGRAM_ID,
+                    protocol_type: ProtocolType::OrcaWhirlpools,
+                    event_type: EventType::AccountOrcaWhirlpoolsOracleState,
+                    account_discriminator: crate::streaming::event_parser::protocols::orca_whirlpools::discriminators::ORACLE_STATE,
+                    account_parser: crate::streaming::event_parser::protocols::orca_whirlpools::types::oracle_parser,
+                },
             ]);
             map.insert(Protocol::MeteoraDbc, vec![
                 // PoolConfig

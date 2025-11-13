@@ -1,7 +1,7 @@
 use crate::impl_unified_event;
 use crate::streaming::event_parser::common::EventMetadata;
 use crate::streaming::event_parser::protocols::orca_whirlpools::types::{
-    RemainingAccountsInfo, TickArrayState, WhirlpoolBumps, WhirlpoolConfig, WhirlpoolPoolState,
+    RemainingAccountsInfo, TickArrayState, WhirlpoolBumps, WhirlpoolConfig, WhirlpoolPoolState, OracleState,
 };
 use borsh::BorshDeserialize;
 use serde::{Deserialize, Serialize};
@@ -369,11 +369,12 @@ pub struct WhirlpoolPoolStateAccountEvent {
     pub lamports: u64,
     pub owner: Pubkey,
     pub rent_epoch: u64,
+    #[serde(skip)]
     pub whirlpool_pool_state: WhirlpoolPoolState,
 }
 impl_unified_event!(WhirlpoolPoolStateAccountEvent,);
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, BorshDeserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, BorshDeserialize, Serialize, Deserialize)]
 pub struct WhirlpoolTickArrayStateAccountEvent {
     #[borsh(skip)]
     pub metadata: EventMetadata,
@@ -382,9 +383,24 @@ pub struct WhirlpoolTickArrayStateAccountEvent {
     pub lamports: u64,
     pub owner: Pubkey,
     pub rent_epoch: u64,
+    #[serde(skip)]
     pub tick_array_state: TickArrayState,
 }
 impl_unified_event!(WhirlpoolTickArrayStateAccountEvent,);
+
+#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, Serialize, Deserialize)]
+pub struct WhirlpoolOracleStateAccountEvent {
+    #[borsh(skip)]
+    pub metadata: EventMetadata,
+    pub pubkey: Pubkey,
+    pub executable: bool,
+    pub lamports: u64,
+    pub owner: Pubkey,
+    pub rent_epoch: u64,
+    #[serde(skip)]
+    pub oracle_state: OracleState,
+}
+impl_unified_event!(WhirlpoolOracleStateAccountEvent,);
 
 /// Event discriminator constants
 pub mod discriminators {
@@ -410,4 +426,5 @@ pub mod discriminators {
     pub const WHIRLPOOLS_CONFIG: &[u8] = &[157, 20, 49, 224, 217, 87, 193, 254];
     pub const POOL_STATE: &[u8] = &[63, 149, 209, 12, 225, 128, 99, 9];
     pub const TICK_ARRAY_STATE: &[u8] = &[69, 97, 189, 190, 110, 7, 66, 187];
+    pub const ORACLE_STATE: &[u8] = &[139, 194, 131, 179, 140, 179, 229, 244];
 }
