@@ -13,16 +13,17 @@ use crate::streaming::{
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
 pub struct BondingCurve {
-    pub virtual_token_reserves: u64,
+    pub virtual_token_reserves: u64, 
     pub virtual_sol_reserves: u64,
-    pub real_token_reserves: u64,
+    pub real_token_reserves: u64,  
     pub real_sol_reserves: u64,
     pub token_total_supply: u64,
     pub complete: bool,
     pub creator: Pubkey,
+    pub is_mayhem_mode: bool,
 }
 
-pub const BONDING_CURVE_SIZE: usize = 8 * 5 + 1 + 32;
+pub const BONDING_CURVE_SIZE: usize = 8 * 5 + 2 + 32;
 
 pub fn bonding_curve_decode(data: &[u8]) -> Option<BondingCurve> {
     if data.len() < BONDING_CURVE_SIZE {
@@ -38,6 +39,7 @@ pub fn bonding_curve_parser(
     if account.data.len() < BONDING_CURVE_SIZE + 8 {
         return None;
     }
+
     if let Some(bonding_curve) = bonding_curve_decode(&account.data[8..BONDING_CURVE_SIZE + 8]) {
         Some(Box::new(PumpFunBondingCurveAccountEvent {
             metadata,
