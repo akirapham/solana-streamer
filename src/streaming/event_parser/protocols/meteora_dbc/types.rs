@@ -1,4 +1,5 @@
 use borsh::BorshDeserialize;
+use serde::{Deserialize, Serialize};
 use solana_sdk::pubkey::Pubkey;
 
 use crate::streaming::{
@@ -10,7 +11,7 @@ use crate::streaming::{
     grpc::AccountPretty,
 };
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct PoolMetrics {
     pub total_protocol_base_fee: u64,
     pub total_protocol_quote_fee: u64,
@@ -18,7 +19,7 @@ pub struct PoolMetrics {
     pub total_trading_quote_fee: u64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, Serialize, Deserialize, Default)]
 pub struct VirtualPool {
     /// volatility tracker
     pub volatility_tracker: VolatilityTracker,
@@ -76,7 +77,7 @@ pub struct VirtualPool {
     pub _padding_1: [u64; 7],
 }
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct VolatilityTracker {
     pub last_update_timestamp: u64,
     pub padding: [u8; 8],           // Add padding for u128 alignment
@@ -121,7 +122,7 @@ pub fn virtual_pool_parser(
 
 pub const MAX_CURVE_POINT_CONFIG: usize = 20;
 
-#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, BorshDeserialize, Serialize, Deserialize, Default)]
 pub struct PoolConfig {
     /// quote mint
     pub quote_mint: Pubkey,
@@ -201,7 +202,7 @@ pub struct PoolConfig {
 
 pub const POOL_CONFIG_SIZE: usize = 1040;
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct BaseFeeConfig {
     pub cliff_fee_numerator: u64,
     // reverse order to ensure it is backward-compatible on fee scheduler
@@ -213,7 +214,7 @@ pub struct BaseFeeConfig {
     pub padding_0: [u8; 5],
 }
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct DynamicFeeConfig {
     pub initialized: u8, // 0, ignore for dynamic fee
     pub padding: [u8; 7],
@@ -227,7 +228,7 @@ pub struct DynamicFeeConfig {
     pub bin_step_u128: u128,
 }
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct PoolFeesConfig {
     pub base_fee: BaseFeeConfig,
     pub dynamic_fee: DynamicFeeConfig,
@@ -239,7 +240,7 @@ pub struct PoolFeesConfig {
 
 pub const POOL_FEES_CONFIG_SIZE: usize = 128;
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct LockedVestingConfig {
     pub amount_per_period: u64,
     pub cliff_duration_from_migration_time: u64,
@@ -250,7 +251,7 @@ pub struct LockedVestingConfig {
 }
 pub const LOCKED_VESTING_CONFIG_SIZE: usize = 48;
 
-#[derive(Debug, Default, BorshDeserialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, BorshDeserialize, Serialize, Deserialize, PartialEq, Eq, Clone)]
 pub struct LiquidityDistributionConfig {
     pub sqrt_price: u128,
     pub liquidity: u128,

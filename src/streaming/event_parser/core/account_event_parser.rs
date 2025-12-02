@@ -5,6 +5,7 @@ use crate::streaming::event_parser::common::high_performance_clock::elapsed_micr
 use crate::streaming::event_parser::common::{EventMetadata, EventType, ProtocolType};
 use crate::streaming::event_parser::core::traits::UnifiedEvent;
 use crate::streaming::event_parser::protocols::bonk::parser::BONK_PROGRAM_ID;
+use crate::streaming::event_parser::protocols::meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::meteora_dbc::parser::DBC_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::pumpfun::parser::PUMPFUN_PROGRAM_ID;
@@ -256,6 +257,15 @@ impl AccountEventParser {
                     event_type: EventType::AccountMeteoraDbcPoolConfig,
                     account_discriminator: crate::streaming::event_parser::protocols::meteora_dbc::discriminators::POOL_CONFIG,
                     account_parser: crate::streaming::event_parser::protocols::meteora_dbc::types::pool_config_parser,
+                },
+            ]);
+            map.insert(Protocol::MeteoraDammV2, vec![
+                AccountEventParseConfig {
+                    program_id: METEORA_DAMM_V2_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDammV2,
+                    event_type: EventType::AccountMeteoraDammV2Pool,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dammv2::events::discriminators::POOL,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dammv2::types::pool_parser,
                 },
             ]);
             map

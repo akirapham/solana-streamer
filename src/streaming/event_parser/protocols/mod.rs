@@ -1,6 +1,7 @@
 pub mod block;
 pub mod bonk;
 pub mod meteora_dbc;
+pub mod meteora_dammv2;
 pub mod orca_whirlpools;
 pub mod pumpfun;
 pub mod pumpswap;

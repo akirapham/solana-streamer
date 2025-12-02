@@ -1,5 +1,5 @@
 use crate::streaming::event_parser::protocols::{
-    bonk::parser::BONK_PROGRAM_ID, meteora_dbc::parser::DBC_PROGRAM_ID,
+    bonk::parser::BONK_PROGRAM_ID, meteora_dbc::parser::DBC_PROGRAM_ID, meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID,
     orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID, pumpfun::parser::PUMPFUN_PROGRAM_ID,
     pumpswap::parser::PUMPSWAP_PROGRAM_ID, raydium_amm_v4::parser::RAYDIUM_AMM_V4_PROGRAM_ID,
     raydium_clmm::parser::RAYDIUM_CLMM_PROGRAM_ID, raydium_cpmm::parser::RAYDIUM_CPMM_PROGRAM_ID,
@@ -18,6 +18,7 @@ pub enum Protocol {
     RaydiumAmmV4,
     OrcaWhirlpools,
     MeteoraDbc,
+    MeteoraDammV2,
 }
 
 impl Protocol {
@@ -31,6 +32,7 @@ impl Protocol {
             Protocol::RaydiumAmmV4 => vec![RAYDIUM_AMM_V4_PROGRAM_ID],
             Protocol::OrcaWhirlpools => vec![ORCA_WHIRLPOOL_PROGRAM_ID],
             Protocol::MeteoraDbc => vec![DBC_PROGRAM_ID],
+            Protocol::MeteoraDammV2 => vec![METEORA_DAMM_V2_PROGRAM_ID],
         }
     }
 }
@@ -46,6 +48,7 @@ impl std::fmt::Display for Protocol {
             Protocol::RaydiumAmmV4 => write!(f, "RaydiumAmmV4"),
             Protocol::OrcaWhirlpools => write!(f, "OrcaWhirlpools"),
             Protocol::MeteoraDbc => write!(f, "MeteoraDbc"),
+            Protocol::MeteoraDammV2 => write!(f, "MeteoraDammV2"),
         }
     }
 }
@@ -63,6 +66,7 @@ impl std::str::FromStr for Protocol {
             "raydiumammv4" => Ok(Protocol::RaydiumAmmV4),
             "orcawhirlpools" => Ok(Protocol::OrcaWhirlpools),
             "meteoradbc" => Ok(Protocol::MeteoraDbc),
+            "meteoradammv2" => Ok(Protocol::MeteoraDammV2),
             _ => Err(anyhow!("Unsupported protocol: {}", s)),
         }
     }
