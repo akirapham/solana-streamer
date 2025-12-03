@@ -14,6 +14,7 @@ use crate::streaming::{
         protocols::{
             bonk::{parser::BONK_PROGRAM_ID, BonkPoolCreateEvent, BonkTradeEvent},
             meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID,
+            meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID,
             meteora_dbc::parser::DBC_PROGRAM_ID,
             orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID,
             pumpfun::{parser::PUMPFUN_PROGRAM_ID, PumpFunCreateTokenEvent, PumpFunTradeEvent},
@@ -181,6 +182,14 @@ pub static EVENT_PARSERS: LazyLock<HashMap<Protocol, (Pubkey, &[GenericEventPars
             (
                 METEORA_DAMM_V2_PROGRAM_ID,
                 crate::streaming::event_parser::protocols::meteora_dammv2::parser::CONFIGS,
+            ),
+        );
+
+        parsers.insert(
+            Protocol::MeteoraDlmm,
+            (
+                METEORA_DLMM_PROGRAM_ID,
+                crate::streaming::event_parser::protocols::meteora_dlmm::parser::CONFIGS,
             ),
         );
 

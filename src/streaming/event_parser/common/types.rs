@@ -70,6 +70,7 @@ pub enum ProtocolType {
     OrcaWhirlpools,
     MeteoraDbc,
     MeteoraDammV2,
+    MeteoraDlmm,
     Common,
 }
 
@@ -168,6 +169,7 @@ pub enum EventType {
     AccountMeteoraDbcVirtualPool,
     AccountMeteoraDbcPoolConfig,
     AccountMeteoraDammV2Pool,
+    AccountMeteoraDlmmLbPair,
 
     NonceAccount,
     TokenAccount,
@@ -200,6 +202,7 @@ pub const ACCOUNT_EVENT_TYPES: &[EventType] = &[
     EventType::AccountMeteoraDbcVirtualPool,
     EventType::AccountMeteoraDbcPoolConfig,
     EventType::AccountMeteoraDammV2Pool,
+    EventType::AccountMeteoraDlmmLbPair,
     EventType::TokenAccount,
     EventType::NonceAccount,
 ];
@@ -318,6 +321,7 @@ impl fmt::Display for EventType {
             EventType::AccountMeteoraDbcVirtualPool => write!(f, "AccountMeteoraDbcVirtualPool"),
             EventType::AccountMeteoraDbcPoolConfig => write!(f, "AccountMeteoraDbcPoolConfig"),
             EventType::AccountMeteoraDammV2Pool => write!(f, "AccountMeteoraDammV2Pool"),
+            EventType::AccountMeteoraDlmmLbPair => write!(f, "AccountMeteoraDlmmLbPair"),
         }
     }
 }

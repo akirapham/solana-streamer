@@ -13,6 +13,7 @@ use crate::streaming::event_parser::protocols::pumpswap::parser::PUMPSWAP_PROGRA
 use crate::streaming::event_parser::protocols::raydium_amm_v4::parser::RAYDIUM_AMM_V4_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::raydium_clmm::parser::RAYDIUM_CLMM_PROGRAM_ID;
 use crate::streaming::event_parser::protocols::raydium_cpmm::parser::RAYDIUM_CPMM_PROGRAM_ID;
+use crate::streaming::event_parser::protocols::meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID;
 use crate::streaming::event_parser::Protocol;
 use crate::streaming::grpc::AccountPretty;
 use serde::{Deserialize, Serialize};
@@ -266,6 +267,15 @@ impl AccountEventParser {
                     event_type: EventType::AccountMeteoraDammV2Pool,
                     account_discriminator: crate::streaming::event_parser::protocols::meteora_dammv2::events::discriminators::POOL,
                     account_parser: crate::streaming::event_parser::protocols::meteora_dammv2::types::pool_parser,
+                },
+            ]);
+            map.insert(Protocol::MeteoraDlmm, vec![
+                AccountEventParseConfig {
+                    program_id: METEORA_DLMM_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDlmm,
+                    event_type: EventType::AccountMeteoraDlmmLbPair,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dlmm::events::discriminators::LB_PAIR,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dlmm::types::lbpair_parser,
                 },
             ]);
             map
