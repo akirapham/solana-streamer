@@ -170,6 +170,9 @@ pub enum EventType {
     AccountMeteoraDbcPoolConfig,
     AccountMeteoraDammV2Pool,
     AccountMeteoraDlmmLbPair,
+    MeteoraDlmmLbPairAccount,
+    MeteoraDlmmBinArrayAccount,
+    MeteoraDlmmBinArrayBitmapExtensionAccount,
 
     NonceAccount,
     TokenAccount,
@@ -203,6 +206,9 @@ pub const ACCOUNT_EVENT_TYPES: &[EventType] = &[
     EventType::AccountMeteoraDbcPoolConfig,
     EventType::AccountMeteoraDammV2Pool,
     EventType::AccountMeteoraDlmmLbPair,
+    EventType::MeteoraDlmmLbPairAccount,
+    EventType::MeteoraDlmmBinArrayAccount,
+    EventType::MeteoraDlmmBinArrayBitmapExtensionAccount,
     EventType::TokenAccount,
     EventType::NonceAccount,
 ];
@@ -322,6 +328,9 @@ impl fmt::Display for EventType {
             EventType::AccountMeteoraDbcPoolConfig => write!(f, "AccountMeteoraDbcPoolConfig"),
             EventType::AccountMeteoraDammV2Pool => write!(f, "AccountMeteoraDammV2Pool"),
             EventType::AccountMeteoraDlmmLbPair => write!(f, "AccountMeteoraDlmmLbPair"),
+            EventType::MeteoraDlmmLbPairAccount => write!(f, "MeteoraDlmmLbPairAccount"),
+            EventType::MeteoraDlmmBinArrayAccount => write!(f, "MeteoraDlmmBinArrayAccount"),
+            EventType::MeteoraDlmmBinArrayBitmapExtensionAccount => write!(f, "MeteoraDlmmBinArrayBitmapExtensionAccount"),
         }
     }
 }

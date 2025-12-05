@@ -4,19 +4,11 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::streaming::{
     event_parser::{
         common::EventMetadata,
-        protocols::meteora_dlmm::{MeteoraDlmmLbPairAccountEvent},
+        protocols::meteora_dlmm::{MeteoraDlmmLbPairAccountEvent, MeteoraDlmmBinArrayAccountEvent, MeteoraDlmmBinArrayBitmapExtensionAccountEvent},
         UnifiedEvent,
     },
     grpc::AccountPretty,
 };
-
-/// Bin data from BinArray
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct Bin {
-    pub amount_x: u64,
-    pub amount_y: u64,
-    pub liquidity_supply: u64,
-}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
 pub struct LbPair {
@@ -98,7 +90,7 @@ pub struct RewardInfo {
     pub cumulative_seconds_with_empty_liquidity_reward: u64,
 }
 
-pub const LBPAIR_SIZE: usize = 712;
+pub const LBPAIR_SIZE: usize = 752;
 
 pub fn lbpair_decode(data: &[u8]) -> Option<LbPair> {
     if data.len() < LBPAIR_SIZE {
@@ -123,6 +115,112 @@ pub fn lbpair_parser(
             owner: account.owner,
             rent_epoch: account.rent_epoch,
             lbpair,
+        }))
+    } else {
+        None
+    }
+}
+
+/// Bin data structure - represents liquidity at a specific price point
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default, BorshDeserialize, BorshSerialize)]
+pub struct Bin {
+    pub amount_x: u64,
+    pub amount_y: u64,
+    pub price: u128,
+    pub liquidity_supply: u128,
+    pub reward_per_token_stored: [u128; 2],
+    pub fee_amount_x_per_token_stored: u128,
+    pub fee_amount_y_per_token_stored: u128,
+    pub amount_x_in: u128,
+    pub amount_y_in: u128,
+}
+
+/// BinArray - collection of 70 consecutive bins
+#[derive(Debug, Clone, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+pub struct BinArray {
+    pub index: i64,
+    pub version: u8,
+    pub _padding: [u8; 7],
+    pub lb_pair: Pubkey,
+    #[serde(with = "serde_big_array::BigArray")]
+    pub bins: [Bin; 70],
+}
+
+impl Default for BinArray {
+    fn default() -> Self {
+        Self {
+            index: 0,
+            version: 0,
+            _padding: [0; 7],
+            lb_pair: Pubkey::default(),
+            bins: [Bin::default(); 70],
+        }
+    }
+}
+
+pub const BIN_ARRAY_SIZE: usize = 10128;
+
+pub fn binarray_decode(data: &[u8]) -> Option<BinArray> {
+    if data.len() < BIN_ARRAY_SIZE {
+        return None;
+    }
+    borsh::from_slice::<BinArray>(&data[..BIN_ARRAY_SIZE]).ok()
+}
+
+pub fn binarray_parser(
+    account: &AccountPretty,
+    metadata: EventMetadata,
+) -> Option<Box<dyn UnifiedEvent>> {
+    if account.data.len() < BIN_ARRAY_SIZE + 8 {
+        return None;
+    }
+    if let Some(bin_array) = binarray_decode(&account.data[8..BIN_ARRAY_SIZE + 8]) {
+        Some(Box::new(MeteoraDlmmBinArrayAccountEvent {
+            metadata,
+            pubkey: account.pubkey,
+            executable: account.executable,
+            lamports: account.lamports,
+            owner: account.owner,
+            rent_epoch: account.rent_epoch,
+            bin_array,
+        }))
+    } else {
+        None
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, BorshDeserialize, BorshSerialize)]
+pub struct BinArrayBitmapExtension {
+    pub lb_pair: Pubkey,
+    pub positive_bin_array_bitmap: [[u64; 8];12],
+    pub negative_bin_array_bitmap: [[u64; 8];12],
+}
+
+pub const BIN_ARRAY_BITMAP_EXTENSION_SIZE: usize = 1560;
+
+pub fn bitmap_extension_decode(data: &[u8]) -> Option<BinArrayBitmapExtension> {
+    if data.len() < BIN_ARRAY_BITMAP_EXTENSION_SIZE {
+        return None;
+    }
+    borsh::from_slice::<BinArrayBitmapExtension>(&data[..BIN_ARRAY_BITMAP_EXTENSION_SIZE]).ok()
+}
+
+pub fn bitmap_extension_parser(
+    account: &AccountPretty,
+    metadata: EventMetadata,
+) -> Option<Box<dyn UnifiedEvent>> {
+    if account.data.len() < BIN_ARRAY_BITMAP_EXTENSION_SIZE + 8 {
+        return None;
+    }
+    if let Some(bitmap_extension) = bitmap_extension_decode(&account.data[8..]) {
+        Some(Box::new(MeteoraDlmmBinArrayBitmapExtensionAccountEvent {
+            metadata,
+            pubkey: account.pubkey,
+            executable: account.executable,
+            lamports: account.lamports,
+            owner: account.owner,
+            rent_epoch: account.rent_epoch,
+            bitmap_extension,
         }))
     } else {
         None

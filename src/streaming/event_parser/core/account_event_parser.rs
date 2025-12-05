@@ -277,6 +277,20 @@ impl AccountEventParser {
                     account_discriminator: crate::streaming::event_parser::protocols::meteora_dlmm::events::discriminators::LB_PAIR,
                     account_parser: crate::streaming::event_parser::protocols::meteora_dlmm::types::lbpair_parser,
                 },
+                AccountEventParseConfig {
+                    program_id: METEORA_DLMM_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDlmm,
+                    event_type: EventType::MeteoraDlmmBinArrayAccount,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dlmm::events::discriminators::BIN_ARRAY,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dlmm::types::binarray_parser,
+                },
+                AccountEventParseConfig {
+                    program_id: METEORA_DLMM_PROGRAM_ID,
+                    protocol_type: ProtocolType::MeteoraDlmm,
+                    event_type: EventType::MeteoraDlmmBinArrayBitmapExtensionAccount,
+                    account_discriminator: crate::streaming::event_parser::protocols::meteora_dlmm::events::discriminators::BIN_ARRAY_BITMAP_EXTENSION,
+                    account_parser: crate::streaming::event_parser::protocols::meteora_dlmm::types::bitmap_extension_parser,
+                },
             ]);
             map
         });
