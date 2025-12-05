@@ -30,7 +30,7 @@ pub struct LbPair {
     pub reserve_y: Pubkey,
     pub protocol_fee: ProtocolFee,
     pub _padding_1: [u8; 32],
-    pub reward_infos: RewardInfo,
+    pub reward_infos: [RewardInfo; 2],
     pub oracle: Pubkey,
     pub bin_array_bitmap: [u64; 16],
     pub last_updated_at: i64,
@@ -90,7 +90,7 @@ pub struct RewardInfo {
     pub cumulative_seconds_with_empty_liquidity_reward: u64,
 }
 
-pub const LBPAIR_SIZE: usize = 752;
+pub const LBPAIR_SIZE: usize = 752 + 144;
 
 pub fn lbpair_decode(data: &[u8]) -> Option<LbPair> {
     if data.len() < LBPAIR_SIZE {
