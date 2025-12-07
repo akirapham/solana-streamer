@@ -1,8 +1,9 @@
-use crate::streaming::event_parser::common::EventMetadata;
 use crate::impl_unified_event;
+use crate::streaming::event_parser::common::EventMetadata;
+use crate::streaming::event_parser::protocols::meteora_dlmm::types::LbPair;
+use borsh::BorshDeserialize;
 use serde::{Deserialize, Serialize};
 use solana_sdk::pubkey::Pubkey;
-use crate::streaming::event_parser::protocols::meteora_dlmm::types::LbPair;
 
 /// LbPair account state event
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,9 +47,33 @@ pub struct MeteoraDlmmBinArrayBitmapExtensionAccountEvent {
 
 impl_unified_event!(MeteoraDlmmBinArrayBitmapExtensionAccountEvent,);
 
+/// Swap transaction event  
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct MeteoraDlmmSwapEvent {
+    #[borsh(skip)]
+    pub metadata: EventMetadata,
+    pub amount_in: u64,
+    pub min_amount_out: u64,
+
+    pub lb_pair: Pubkey,
+    pub reserve_x: Pubkey,
+    pub reserve_y: Pubkey,
+    pub user_token_in: Pubkey,
+    pub user_token_out: Pubkey,
+    pub token_x_mint: Pubkey,
+    pub token_y_mint: Pubkey,
+    pub oracle: Pubkey,
+    pub user: Pubkey,
+    pub token_x_program: Pubkey,
+    pub token_y_program: Pubkey,
+}
+
+impl_unified_event!(MeteoraDlmmSwapEvent,);
+
 pub mod discriminators {
-    pub const SWAP: &[u8] = &[81, 108, 227, 190, 205, 208, 10, 196];
-    
+    pub const SWAP: &[u8] = &[248, 198, 158, 145, 225, 117, 135, 200];
+    pub const SWAP2: &[u8] = &[65, 75, 63, 76, 235, 91, 91, 136];
+
     // Account discriminators
     pub const LB_PAIR: &[u8] = &[33, 11, 49, 98, 181, 101, 177, 13];
     pub const BIN_ARRAY: &[u8] = &[92, 142, 92, 220, 5, 148, 70, 181];

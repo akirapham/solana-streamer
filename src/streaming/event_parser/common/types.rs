@@ -146,6 +146,9 @@ pub enum EventType {
     OrcaWhirlpoolsCollectProtocolFees,
     OrcaWhirlpoolsCollectProtocolFeesV2,
 
+    // Meteora DLMM events
+    MeteoraDlmmSwap,
+
     // Account events
     AccountRaydiumAmmV4AmmInfo,
     AccountPumpSwapGlobalConfig,
@@ -324,13 +327,16 @@ impl fmt::Display for EventType {
             EventType::OrcaWhirlpoolsCollectProtocolFeesV2 => {
                 write!(f, "OrcaWhirlpoolsCollectProtocolFeesV2")
             }
+            EventType::MeteoraDlmmSwap => write!(f, "MeteoraDlmmSwap"),
             EventType::AccountMeteoraDbcVirtualPool => write!(f, "AccountMeteoraDbcVirtualPool"),
             EventType::AccountMeteoraDbcPoolConfig => write!(f, "AccountMeteoraDbcPoolConfig"),
             EventType::AccountMeteoraDammV2Pool => write!(f, "AccountMeteoraDammV2Pool"),
             EventType::AccountMeteoraDlmmLbPair => write!(f, "AccountMeteoraDlmmLbPair"),
             EventType::MeteoraDlmmLbPairAccount => write!(f, "MeteoraDlmmLbPairAccount"),
             EventType::MeteoraDlmmBinArrayAccount => write!(f, "MeteoraDlmmBinArrayAccount"),
-            EventType::MeteoraDlmmBinArrayBitmapExtensionAccount => write!(f, "MeteoraDlmmBinArrayBitmapExtensionAccount"),
+            EventType::MeteoraDlmmBinArrayBitmapExtensionAccount => {
+                write!(f, "MeteoraDlmmBinArrayBitmapExtensionAccount")
+            }
         }
     }
 }
