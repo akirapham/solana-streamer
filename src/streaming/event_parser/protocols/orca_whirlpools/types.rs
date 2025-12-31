@@ -6,15 +6,17 @@ use crate::streaming::{
     event_parser::{
         common::EventMetadata,
         protocols::orca_whirlpools::{
-            WhirlpoolConfigAccountEvent, WhirlpoolPoolStateAccountEvent,
-            WhirlpoolTickArrayStateAccountEvent, WhirlpoolOracleStateAccountEvent,
+            WhirlpoolConfigAccountEvent, WhirlpoolOracleStateAccountEvent,
+            WhirlpoolPoolStateAccountEvent, WhirlpoolTickArrayStateAccountEvent,
         },
         UnifiedEvent,
     },
     grpc::AccountPretty,
 };
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize,
+)]
 pub struct WhirlpoolConfig {
     pub fee_authority: Pubkey,
     pub collect_protocol_fees_authority: Pubkey,
@@ -59,7 +61,9 @@ pub fn whirlpool_config_parser(
 
 pub const NUM_REWARDS: usize = 3;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize,
+)]
 pub struct WhirlpoolPoolState {
     pub whirlpools_config: Pubkey, // 32
     pub whirlpool_bump: [u8; 1],   // 1
@@ -104,7 +108,18 @@ pub struct WhirlpoolPoolState {
 
 pub const WHIRLPOOL_POOL_STATE_SIZE: usize = 261 + 384;
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Eq,
+    Copy,
+    Clone,
+    Serialize,
+    Deserialize,
+    Default,
+    Debug,
+    PartialEq,
+    BorshDeserialize,
+    BorshSerialize,
+)]
 pub struct WhirlpoolRewardInfo {
     /// Reward token mint.
     pub mint: Pubkey,
@@ -241,7 +256,9 @@ impl Default for OracleState {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize,
+)]
 pub struct AdaptiveFeeConstants {
     // Period determine high frequency trading time window
     // The unit of time is "seconds" and is applied to the chain's block time
@@ -264,7 +281,9 @@ pub struct AdaptiveFeeConstants {
     pub reserved: [u8; 16],
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize,
+)]
 pub struct AdaptiveFeeVariables {
     // Last timestamp (block time) when volatility_reference and tick_group_index_reference were updated
     pub last_reference_update_timestamp: u64,
@@ -297,9 +316,7 @@ pub fn oracle_parser(
         return None;
     }
 
-    if let Some(oracle_state) =
-        oracle_decode(&account.data[8..ORACLE_SIZE + 8])
-    {
+    if let Some(oracle_state) = oracle_decode(&account.data[8..ORACLE_SIZE + 8]) {
         Some(Box::new(WhirlpoolOracleStateAccountEvent {
             metadata,
             pubkey: account.pubkey,

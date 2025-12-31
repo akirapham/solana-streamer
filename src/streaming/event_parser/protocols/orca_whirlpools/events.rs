@@ -1,7 +1,8 @@
 use crate::impl_unified_event;
 use crate::streaming::event_parser::common::EventMetadata;
 use crate::streaming::event_parser::protocols::orca_whirlpools::types::{
-    RemainingAccountsInfo, TickArrayState, WhirlpoolBumps, WhirlpoolConfig, WhirlpoolPoolState, OracleState,
+    OracleState, RemainingAccountsInfo, TickArrayState, WhirlpoolBumps, WhirlpoolConfig,
+    WhirlpoolPoolState,
 };
 use borsh::BorshDeserialize;
 use serde::{Deserialize, Serialize};
