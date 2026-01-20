@@ -1,9 +1,9 @@
 use crate::streaming::event_parser::protocols::{
-    bonk::parser::BONK_PROGRAM_ID, meteora_dbc::parser::DBC_PROGRAM_ID, meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID,
+    bonk::parser::BONK_PROGRAM_ID, meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID,
+    meteora_dbc::parser::DBC_PROGRAM_ID, meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID,
     orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID, pumpfun::parser::PUMPFUN_PROGRAM_ID,
     pumpswap::parser::PUMPSWAP_PROGRAM_ID, raydium_amm_v4::parser::RAYDIUM_AMM_V4_PROGRAM_ID,
     raydium_clmm::parser::RAYDIUM_CLMM_PROGRAM_ID, raydium_cpmm::parser::RAYDIUM_CPMM_PROGRAM_ID,
-    meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID,
 };
 use anyhow::{anyhow, Result};
 use solana_sdk::pubkey::Pubkey;
