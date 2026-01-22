@@ -1,3 +1,5 @@
+#![allow(clippy::type_complexity)]
+#![allow(clippy::too_many_arguments)]
 use crate::streaming::{
     common::SimdUtils,
     event_parser::{
@@ -891,6 +893,7 @@ impl EventParser {
 
     /// 从指令中解析事件
     #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::type_complexity)]
     fn parse_events_from_instruction(
         &self,
         instruction: &CompiledInstruction,
@@ -962,6 +965,7 @@ impl EventParser {
         for (_disc, config, mut event) in all_results {
             // 阻塞处理：原有的同步逻辑
             let mut inner_instruction_event: Option<Box<dyn UnifiedEvent>> = None;
+            #[allow(clippy::unnecessary_unwrap)]
             if inner_instructions.is_some() {
                 let inner_instructions_ref = inner_instructions.unwrap();
 
@@ -1103,6 +1107,7 @@ impl EventParser {
         for (_disc, config, mut event) in all_results {
             // 阻塞处理：原有的同步逻辑
             let mut inner_instruction_event: Option<Box<dyn UnifiedEvent>> = None;
+            #[allow(clippy::unnecessary_unwrap)]
             if inner_instructions.is_some() {
                 let inner_instructions_ref = inner_instructions.unwrap();
 
