@@ -458,6 +458,10 @@ impl YellowstoneGrpc {
                                 return Err(anyhow!("Failed to send subscription update: {}", e));
                             }
                         }
+                        _ = tokio::time::sleep(std::time::Duration::from_secs(30)) => {
+                            error!("CRITICAL: gRPC stream stalled (no events for 30s). Forcing reconnection.");
+                            return Err(anyhow!("Read timeout: gRPC stream stalled"));
+                        }
                     }
                 }
             }.await;

@@ -120,10 +120,14 @@ pub struct PoolState {
     pub base_vault: Pubkey,
     pub quote_vault: Pubkey,
     pub creator: Pubkey,
-    pub padding: [u64; 8],
+    pub token_program_flag: u8,
+    pub amm_creator_fee_on: AmmFeeOn,
+    pub platform_vesting_share: u64,
+    pub padding_0: [u8; 32],
+    pub padding_1: [u8; 22],
 }
 
-pub const POOL_STATE_SIZE: usize = 8 + 5 + 8 * 10 + 32 * 7 + 8 * 8 + 8 * 5;
+pub const POOL_STATE_SIZE: usize = 8 + 5 + 8 * 10 + 32 * 7 + 8 * 5 + 1 + 1 + 8 + 54;
 
 pub fn pool_state_decode(data: &[u8]) -> Option<PoolState> {
     if data.len() < POOL_STATE_SIZE {
