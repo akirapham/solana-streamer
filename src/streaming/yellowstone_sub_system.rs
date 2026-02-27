@@ -18,7 +18,7 @@ const SYSTEM_PROGRAM_ID: Pubkey = pubkey!("11111111111111111111111111111111");
 
 #[derive(Debug)]
 pub enum SystemEvent {
-    NewTransfer(TransferInfo),
+    NewTransfer(Box<TransferInfo>),
     Error(String),
 }
 
@@ -102,11 +102,11 @@ impl YellowstoneGrpc {
     {
         match event_pretty {
             EventPretty::Transaction(transaction_pretty) => {
-                callback(SystemEvent::NewTransfer(TransferInfo {
+                callback(SystemEvent::NewTransfer(Box::new(TransferInfo {
                     slot: transaction_pretty.slot,
                     signature: transaction_pretty.signature.to_string(),
                     tx: Some(transaction_pretty.grpc_tx),
-                }));
+                })));
             }
             _cx => {
                 // Ignore other event types

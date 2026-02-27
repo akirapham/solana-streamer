@@ -181,6 +181,7 @@ impl YellowstoneGrpc {
     ///
     /// # Returns
     /// Returns `AnyResult<()>`, `Ok(())` on success, error information on failure
+    #[allow(clippy::too_many_arguments)]
     pub async fn subscribe_events_immediate<F>(
         &self,
         protocols: Vec<Protocol>,
@@ -299,6 +300,7 @@ impl YellowstoneGrpc {
     }
 
     /// Helper method that updates subscription manager and creates subscription
+    #[allow(clippy::too_many_arguments)]
     async fn try_subscribe_with_endpoint<F>(
         &self,
         endpoint: &str,
@@ -455,6 +457,10 @@ impl YellowstoneGrpc {
                                 error!("Failed to send subscription update: {}", e);
                                 return Err(anyhow!("Failed to send subscription update: {}", e));
                             }
+                        }
+                        _ = tokio::time::sleep(std::time::Duration::from_secs(30)) => {
+                            error!("CRITICAL: gRPC stream stalled (no events for 30s). Forcing reconnection.");
+                            return Err(anyhow!("Read timeout: gRPC stream stalled"));
                         }
                     }
                 }

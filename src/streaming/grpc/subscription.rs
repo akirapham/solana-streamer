@@ -53,7 +53,7 @@ impl SubscriptionManager {
         impl Stream<Item = Result<SubscribeUpdate, Status>>,
         SubscribeRequest,
     )> {
-        let blocks_meta = if event_type_filter.map(|f| f.include_block_event()).unwrap_or(true) {
+        let blocks_meta = if event_type_filter.is_none_or(|f| f.include_block_event()) {
             hashmap! { "".to_owned() => SubscribeRequestFilterBlocksMeta {} }
         } else {
             hashmap! {}

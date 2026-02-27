@@ -1,3 +1,7 @@
+// Suppress deprecation warnings for solana_entry::entry::Entry
+// This is a dependency issue that will be resolved when Solana updates to v4.0
+#![allow(deprecated)]
+
 use std::collections::HashMap;
 use std::sync::Arc;
 

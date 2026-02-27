@@ -1,3 +1,4 @@
+#![allow(clippy::unnecessary_unwrap)]
 use crate::impl_unified_event;
 use crate::streaming::common::SimdUtils;
 use crate::streaming::event_parser::common::filter::EventTypeFilter;

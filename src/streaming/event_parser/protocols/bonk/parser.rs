@@ -565,7 +565,6 @@ fn parse_migrate_to_amm_instruction(
         associated_token_program: accounts[29],
         system_program: accounts[30],
         rent_program: accounts[31],
-        ..Default::default()
     }))
 }
 
@@ -606,6 +605,5 @@ fn parse_migrate_to_cpswap_instruction(
         rent_program: accounts[26],
         metadata_program: accounts[27],
         remaining_accounts: accounts[28..].to_vec(),
-        ..Default::default()
     }))
 }
