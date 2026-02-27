@@ -14,8 +14,8 @@ use crate::streaming::{
         protocols::{
             bonk::{parser::BONK_PROGRAM_ID, BonkPoolCreateEvent, BonkTradeEvent},
             meteora_dammv2::parser::METEORA_DAMM_V2_PROGRAM_ID,
-            meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID,
             meteora_dbc::parser::DBC_PROGRAM_ID,
+            meteora_dlmm::parser::METEORA_DLMM_PROGRAM_ID,
             orca_whirlpools::parser::ORCA_WHIRLPOOL_PROGRAM_ID,
             pumpfun::{parser::PUMPFUN_PROGRAM_ID, PumpFunCreateTokenEvent, PumpFunTradeEvent},
             pumpswap::{parser::PUMPSWAP_PROGRAM_ID, PumpSwapBuyEvent, PumpSwapSellEvent},

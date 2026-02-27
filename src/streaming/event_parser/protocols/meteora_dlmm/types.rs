@@ -1,16 +1,21 @@
-use serde::{Deserialize, Serialize};
-use solana_sdk::pubkey::Pubkey;
-use borsh::{BorshDeserialize, BorshSerialize};
 use crate::streaming::{
     event_parser::{
         common::EventMetadata,
-        protocols::meteora_dlmm::{MeteoraDlmmLbPairAccountEvent, MeteoraDlmmBinArrayAccountEvent, MeteoraDlmmBinArrayBitmapExtensionAccountEvent},
+        protocols::meteora_dlmm::{
+            MeteoraDlmmBinArrayAccountEvent, MeteoraDlmmBinArrayBitmapExtensionAccountEvent,
+            MeteoraDlmmLbPairAccountEvent,
+        },
         UnifiedEvent,
     },
     grpc::AccountPretty,
 };
+use borsh::{BorshDeserialize, BorshSerialize};
+use serde::{Deserialize, Serialize};
+use solana_sdk::pubkey::Pubkey;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize, BorshSerialize,
+)]
 pub struct LbPair {
     pub parameters: StaticParameters,
     pub v_parameters: VariableParameters,
@@ -47,7 +52,18 @@ pub struct LbPair {
     pub _reserved: [u8; 22],
 }
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Eq,
+    Copy,
+    Clone,
+    Serialize,
+    Deserialize,
+    Default,
+    Debug,
+    PartialEq,
+    BorshDeserialize,
+    BorshSerialize,
+)]
 pub struct StaticParameters {
     pub base_factor: u16,
     pub filter_period: u16,
@@ -62,7 +78,18 @@ pub struct StaticParameters {
     pub _padding: [u8; 5],
 }
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Eq,
+    Copy,
+    Clone,
+    Serialize,
+    Deserialize,
+    Default,
+    Debug,
+    PartialEq,
+    BorshDeserialize,
+    BorshSerialize,
+)]
 pub struct VariableParameters {
     pub volatility_accumulator: u32,
     pub volatility_reference: u32,
@@ -72,13 +99,35 @@ pub struct VariableParameters {
     pub _padding_1: [u8; 8],
 }
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Eq,
+    Copy,
+    Clone,
+    Serialize,
+    Deserialize,
+    Default,
+    Debug,
+    PartialEq,
+    BorshDeserialize,
+    BorshSerialize,
+)]
 pub struct ProtocolFee {
     pub amount_x: u64,
     pub amount_y: u64,
 }
 
-#[derive(Eq, Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, BorshDeserialize, BorshSerialize)]
+#[derive(
+    Eq,
+    Copy,
+    Clone,
+    Serialize,
+    Deserialize,
+    Default,
+    Debug,
+    PartialEq,
+    BorshDeserialize,
+    BorshSerialize,
+)]
 pub struct RewardInfo {
     pub mint: Pubkey,
     pub vault: Pubkey,
@@ -192,8 +241,8 @@ pub fn binarray_parser(
 #[derive(Debug, Clone, Serialize, Deserialize, Default, BorshDeserialize, BorshSerialize)]
 pub struct BinArrayBitmapExtension {
     pub lb_pair: Pubkey,
-    pub positive_bin_array_bitmap: [[u64; 8];12],
-    pub negative_bin_array_bitmap: [[u64; 8];12],
+    pub positive_bin_array_bitmap: [[u64; 8]; 12],
+    pub negative_bin_array_bitmap: [[u64; 8]; 12],
 }
 
 pub const BIN_ARRAY_BITMAP_EXTENSION_SIZE: usize = 1560;

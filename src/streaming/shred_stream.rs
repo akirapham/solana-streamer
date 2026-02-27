@@ -13,6 +13,7 @@ use crate::streaming::event_parser::core::event_parser::{PubkeyData, SimplifiedT
 use crate::streaming::event_parser::{Protocol, UnifiedEvent};
 use crate::streaming::shred::pool::factory;
 use log::error;
+#[allow(deprecated)]
 use solana_entry::entry::Entry;
 
 use super::ShredStreamGrpc;

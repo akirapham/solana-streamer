@@ -1,18 +1,13 @@
 use super::constants::*;
 
 /// Backpressure handling strategy
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub enum BackpressureStrategy {
     /// Block and wait (default)
+    #[default]
     Block,
     /// Drop messages
     Drop,
-}
-
-impl Default for BackpressureStrategy {
-    fn default() -> Self {
-        Self::Block
-    }
 }
 
 /// Backpressure configuration

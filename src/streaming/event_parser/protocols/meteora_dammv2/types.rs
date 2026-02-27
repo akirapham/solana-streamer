@@ -4,8 +4,7 @@ use solana_sdk::pubkey::Pubkey;
 
 use crate::streaming::{
     event_parser::{
-        common::EventMetadata,
-        protocols::meteora_dammv2::events::MeteoraDammV2PoolAccountEvent,
+        common::EventMetadata, protocols::meteora_dammv2::events::MeteoraDammV2PoolAccountEvent,
         UnifiedEvent,
     },
     grpc::AccountPretty,

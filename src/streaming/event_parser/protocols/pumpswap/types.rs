@@ -65,25 +65,64 @@ pub struct Pool {
     pub pool_quote_token_account: Pubkey,
     pub lp_supply: u64,
     pub coin_creator: Pubkey,
+    pub is_mayhem_mode: bool,
+    pub is_cashback: bool,
 }
 
-pub const POOL_SIZE: usize = 1 + 2 + 32 * 6 + 8 + 32;
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct PoolLegacy {
+    pub pool_bump: u8,
+    pub index: u16,
+    pub creator: Pubkey,
+    pub base_mint: Pubkey,
+    pub quote_mint: Pubkey,
+    pub lp_mint: Pubkey,
+    pub pool_base_token_account: Pubkey,
+    pub pool_quote_token_account: Pubkey,
+    pub lp_supply: u64,
+    pub coin_creator: Pubkey,
+}
+
+pub const POOL_SIZE: usize = 1 + 2 + 32 * 6 + 8 + 32 + 1 + 1;
 
 pub fn pool_decode(data: &[u8]) -> Option<Pool> {
-    if data.len() < POOL_SIZE {
-        return None;
+    if data.len() >= POOL_SIZE {
+        borsh::from_slice::<Pool>(&data[..POOL_SIZE]).ok()
+    } else if data.len() >= POOL_SIZE - 1 {
+        if let Ok(legacy) = borsh::from_slice::<PoolLegacy>(&data[..POOL_SIZE - 1]) {
+            Some(Pool {
+                pool_bump: legacy.pool_bump,
+                index: legacy.index,
+                creator: legacy.creator,
+                base_mint: legacy.base_mint,
+                quote_mint: legacy.quote_mint,
+                lp_mint: legacy.lp_mint,
+                pool_base_token_account: legacy.pool_base_token_account,
+                pool_quote_token_account: legacy.pool_quote_token_account,
+                lp_supply: legacy.lp_supply,
+                coin_creator: legacy.coin_creator,
+                is_mayhem_mode: false,
+                is_cashback: false,
+            })
+        } else {
+            None
+        }
+    } else {
+        None
     }
-    borsh::from_slice::<Pool>(&data[..POOL_SIZE]).ok()
 }
 
 pub fn pool_parser(
     account: &AccountPretty,
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if account.data.len() < POOL_SIZE + 8 {
+    if account.data.len() < POOL_SIZE + 8 - 1 {
         return None;
     }
-    if let Some(pool) = pool_decode(&account.data[8..POOL_SIZE + 8]) {
+
+    let decode_len = if account.data.len() >= POOL_SIZE + 8 { POOL_SIZE } else { POOL_SIZE - 1 };
+
+    if let Some(pool) = pool_decode(&account.data[8..8 + decode_len]) {
         Some(Box::new(PumpSwapPoolAccountEvent {
             metadata,
             pubkey: account.pubkey,

@@ -53,14 +53,11 @@ impl SubscriptionManager {
         impl Stream<Item = Result<SubscribeUpdate, Status>>,
         SubscribeRequest,
     )> {
-        let blocks_meta =
-            if event_type_filter.is_some() && event_type_filter.unwrap().include_block_event() {
-                hashmap! { "".to_owned() => SubscribeRequestFilterBlocksMeta {} }
-            } else if event_type_filter.is_none() {
-                hashmap! { "".to_owned() => SubscribeRequestFilterBlocksMeta {} }
-            } else {
-                hashmap! {}
-            };
+        let blocks_meta = if event_type_filter.map(|f| f.include_block_event()).unwrap_or(true) {
+            hashmap! { "".to_owned() => SubscribeRequestFilterBlocksMeta {} }
+        } else {
+            hashmap! {}
+        };
         let subscribe_request = SubscribeRequest {
             accounts: accounts.unwrap_or_default(),
             transactions: transactions.unwrap_or_default(),

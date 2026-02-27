@@ -1,6 +1,6 @@
+use crate::impl_unified_event;
 use crate::streaming::event_parser::common::EventMetadata;
 use crate::streaming::event_parser::protocols::meteora_dammv2::types::Pool;
-use crate::impl_unified_event;
 use borsh::BorshDeserialize;
 use solana_sdk::pubkey::Pubkey;
 

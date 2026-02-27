@@ -13,9 +13,22 @@ use crate::streaming::{
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
 pub struct BondingCurve {
-    pub virtual_token_reserves: u64, 
+    pub virtual_token_reserves: u64,
     pub virtual_sol_reserves: u64,
-    pub real_token_reserves: u64,  
+    pub real_token_reserves: u64,
+    pub real_sol_reserves: u64,
+    pub token_total_supply: u64,
+    pub complete: bool,
+    pub creator: Pubkey,
+    pub is_mayhem_mode: bool,
+    pub is_cashback: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct BondingCurveLegacy {
+    pub virtual_token_reserves: u64,
+    pub virtual_sol_reserves: u64,
+    pub real_token_reserves: u64,
     pub real_sol_reserves: u64,
     pub token_total_supply: u64,
     pub complete: bool,
@@ -23,24 +36,48 @@ pub struct BondingCurve {
     pub is_mayhem_mode: bool,
 }
 
-pub const BONDING_CURVE_SIZE: usize = 8 * 5 + 2 + 32;
+pub const BONDING_CURVE_SIZE: usize = 8 * 5 + 3 + 32;
 
 pub fn bonding_curve_decode(data: &[u8]) -> Option<BondingCurve> {
-    if data.len() < BONDING_CURVE_SIZE {
-        return None;
+    if data.len() >= BONDING_CURVE_SIZE {
+        borsh::from_slice::<BondingCurve>(&data[..BONDING_CURVE_SIZE]).ok()
+    } else if data.len() >= BONDING_CURVE_SIZE - 1 {
+        if let Ok(legacy) = borsh::from_slice::<BondingCurveLegacy>(&data[..BONDING_CURVE_SIZE - 1])
+        {
+            Some(BondingCurve {
+                virtual_token_reserves: legacy.virtual_token_reserves,
+                virtual_sol_reserves: legacy.virtual_sol_reserves,
+                real_token_reserves: legacy.real_token_reserves,
+                real_sol_reserves: legacy.real_sol_reserves,
+                token_total_supply: legacy.token_total_supply,
+                complete: legacy.complete,
+                creator: legacy.creator,
+                is_mayhem_mode: legacy.is_mayhem_mode,
+                is_cashback: false,
+            })
+        } else {
+            None
+        }
+    } else {
+        None
     }
-    borsh::from_slice::<BondingCurve>(&data[..BONDING_CURVE_SIZE]).ok()
 }
 
 pub fn bonding_curve_parser(
     account: &AccountPretty,
     metadata: EventMetadata,
 ) -> Option<Box<dyn UnifiedEvent>> {
-    if account.data.len() < BONDING_CURVE_SIZE + 8 {
+    if account.data.len() < BONDING_CURVE_SIZE + 8 - 1 {
         return None;
     }
 
-    if let Some(bonding_curve) = bonding_curve_decode(&account.data[8..BONDING_CURVE_SIZE + 8]) {
+    let decode_len = if account.data.len() >= BONDING_CURVE_SIZE + 8 {
+        BONDING_CURVE_SIZE
+    } else {
+        BONDING_CURVE_SIZE - 1
+    };
+
+    if let Some(bonding_curve) = bonding_curve_decode(&account.data[8..8 + decode_len]) {
         Some(Box::new(PumpFunBondingCurveAccountEvent {
             metadata,
             pubkey: account.pubkey,
