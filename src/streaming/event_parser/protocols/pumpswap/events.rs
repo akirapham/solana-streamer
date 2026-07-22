@@ -39,6 +39,16 @@ pub struct PumpSwapBuyEvent {
     pub total_claimed_tokens: u64,
     pub current_sol_volume: u64,
     pub last_update_timestamp: i64,
+
+    pub min_base_amount_out: u64,
+    pub ix_name: String,
+    pub cashback_fee_basis_points: u64,
+    pub cashback: u64,
+    pub buyback_fee_basis_points: u64,
+    pub buyback_fee: u64,
+    pub virtual_quote_reserves: i128,
+    pub can_boost: bool,
+    pub base_supply: u64,
     #[borsh(skip)]
     pub base_mint: Pubkey,
     #[borsh(skip)]
@@ -57,13 +67,100 @@ pub struct PumpSwapBuyEvent {
     pub quote_token_program: Pubkey,
 }
 
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct PumpSwapBuyEventLegacy {
+    #[borsh(skip)]
+    pub metadata: EventMetadata,
+    pub timestamp: i64,
+    pub base_amount_out: u64,
+    pub max_quote_amount_in: u64,
+    pub user_base_token_reserves: u64,
+    pub user_quote_token_reserves: u64,
+    pub pool_base_token_reserves: u64,
+    pub pool_quote_token_reserves: u64,
+    pub quote_amount_in: u64,
+    pub lp_fee_basis_points: u64,
+    pub lp_fee: u64,
+    pub protocol_fee_basis_points: u64,
+    pub protocol_fee: u64,
+    pub quote_amount_in_with_lp_fee: u64,
+    pub user_quote_amount_in: u64,
+    pub pool: Pubkey,
+    pub user: Pubkey,
+    pub user_base_token_account: Pubkey,
+    pub user_quote_token_account: Pubkey,
+    pub protocol_fee_recipient: Pubkey,
+    pub protocol_fee_recipient_token_account: Pubkey,
+    pub coin_creator: Pubkey,
+    pub coin_creator_fee_basis_points: u64,
+    pub coin_creator_fee: u64,
+    pub track_volume: bool,
+    pub total_unclaimed_tokens: u64,
+    pub total_claimed_tokens: u64,
+    pub current_sol_volume: u64,
+    pub last_update_timestamp: i64,
+}
+
 pub const PUMP_SWAP_BUY_EVENT_LOG_SIZE: usize = 385;
 
 pub fn pump_swap_buy_event_log_decode(data: &[u8]) -> Option<PumpSwapBuyEvent> {
-    if data.len() < PUMP_SWAP_BUY_EVENT_LOG_SIZE {
-        return None;
+    if let Ok(event) = borsh::from_slice::<PumpSwapBuyEvent>(data) {
+        return Some(event);
     }
-    borsh::from_slice::<PumpSwapBuyEvent>(&data[..PUMP_SWAP_BUY_EVENT_LOG_SIZE]).ok()
+    if data.len() >= PUMP_SWAP_BUY_EVENT_LOG_SIZE {
+        if let Ok(legacy) = borsh::from_slice::<PumpSwapBuyEventLegacy>(&data[..PUMP_SWAP_BUY_EVENT_LOG_SIZE]) {
+            return Some(PumpSwapBuyEvent {
+                metadata: Default::default(),
+                timestamp: legacy.timestamp,
+                base_amount_out: legacy.base_amount_out,
+                max_quote_amount_in: legacy.max_quote_amount_in,
+                user_base_token_reserves: legacy.user_base_token_reserves,
+                user_quote_token_reserves: legacy.user_quote_token_reserves,
+                pool_base_token_reserves: legacy.pool_base_token_reserves,
+                pool_quote_token_reserves: legacy.pool_quote_token_reserves,
+                quote_amount_in: legacy.quote_amount_in,
+                lp_fee_basis_points: legacy.lp_fee_basis_points,
+                lp_fee: legacy.lp_fee,
+                protocol_fee_basis_points: legacy.protocol_fee_basis_points,
+                protocol_fee: legacy.protocol_fee,
+                quote_amount_in_with_lp_fee: legacy.quote_amount_in_with_lp_fee,
+                user_quote_amount_in: legacy.user_quote_amount_in,
+                pool: legacy.pool,
+                user: legacy.user,
+                user_base_token_account: legacy.user_base_token_account,
+                user_quote_token_account: legacy.user_quote_token_account,
+                protocol_fee_recipient: legacy.protocol_fee_recipient,
+                protocol_fee_recipient_token_account: legacy.protocol_fee_recipient_token_account,
+                coin_creator: legacy.coin_creator,
+                coin_creator_fee_basis_points: legacy.coin_creator_fee_basis_points,
+                coin_creator_fee: legacy.coin_creator_fee,
+                track_volume: legacy.track_volume,
+                total_unclaimed_tokens: legacy.total_unclaimed_tokens,
+                total_claimed_tokens: legacy.total_claimed_tokens,
+                current_sol_volume: legacy.current_sol_volume,
+                last_update_timestamp: legacy.last_update_timestamp,
+                min_base_amount_out: 0,
+                ix_name: String::new(),
+                cashback_fee_basis_points: 0,
+                cashback: 0,
+                buyback_fee_basis_points: 0,
+                buyback_fee: 0,
+                virtual_quote_reserves: 0,
+                can_boost: false,
+                base_supply: 0,
+                base_mint: Default::default(),
+                quote_mint: Default::default(),
+                pool_base_token_account: Default::default(),
+                pool_quote_token_account: Default::default(),
+                coin_creator_vault_ata: Default::default(),
+                coin_creator_vault_authority: Default::default(),
+                base_token_program: Default::default(),
+                quote_token_program: Default::default(),
+            });
+        }
+    }
+    None
 }
 
 // 使用宏生成UnifiedEvent实现，指定需要合并的字段
@@ -122,6 +219,14 @@ pub struct PumpSwapSellEvent {
     pub coin_creator: Pubkey,
     pub coin_creator_fee_basis_points: u64,
     pub coin_creator_fee: u64,
+
+    pub cashback_fee_basis_points: u64,
+    pub cashback: u64,
+    pub buyback_fee_basis_points: u64,
+    pub buyback_fee: u64,
+    pub virtual_quote_reserves: i128,
+    pub can_boost: bool,
+    pub base_supply: u64,
     #[borsh(skip)]
     pub base_mint: Pubkey,
     #[borsh(skip)]
@@ -140,13 +245,91 @@ pub struct PumpSwapSellEvent {
     pub quote_token_program: Pubkey,
 }
 
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, BorshDeserialize)]
+pub struct PumpSwapSellEventLegacy {
+    #[borsh(skip)]
+    pub metadata: EventMetadata,
+    pub timestamp: i64,
+    pub base_amount_in: u64,
+    pub min_quote_amount_out: u64,
+    pub user_base_token_reserves: u64,
+    pub user_quote_token_reserves: u64,
+    pub pool_base_token_reserves: u64,
+    pub pool_quote_token_reserves: u64,
+    pub quote_amount_out: u64,
+    pub lp_fee_basis_points: u64,
+    pub lp_fee: u64,
+    pub protocol_fee_basis_points: u64,
+    pub protocol_fee: u64,
+    pub quote_amount_out_without_lp_fee: u64,
+    pub user_quote_amount_out: u64,
+    pub pool: Pubkey,
+    pub user: Pubkey,
+    pub user_base_token_account: Pubkey,
+    pub user_quote_token_account: Pubkey,
+    pub protocol_fee_recipient: Pubkey,
+    pub protocol_fee_recipient_token_account: Pubkey,
+    pub coin_creator: Pubkey,
+    pub coin_creator_fee_basis_points: u64,
+    pub coin_creator_fee: u64,
+}
+
 pub const PUMP_SWAP_SELL_EVENT_LOG_SIZE: usize = 352;
+pub const PUMP_SWAP_SELL_EVENT_NEW_SIZE: usize = 409;
 
 pub fn pump_swap_sell_event_log_decode(data: &[u8]) -> Option<PumpSwapSellEvent> {
-    if data.len() < PUMP_SWAP_SELL_EVENT_LOG_SIZE {
-        return None;
+    if data.len() >= PUMP_SWAP_SELL_EVENT_NEW_SIZE {
+        if let Ok(event) = borsh::from_slice::<PumpSwapSellEvent>(&data[..PUMP_SWAP_SELL_EVENT_NEW_SIZE]) {
+            return Some(event);
+        }
     }
-    borsh::from_slice::<PumpSwapSellEvent>(&data[..PUMP_SWAP_SELL_EVENT_LOG_SIZE]).ok()
+    if data.len() >= PUMP_SWAP_SELL_EVENT_LOG_SIZE {
+        if let Ok(legacy) = borsh::from_slice::<PumpSwapSellEventLegacy>(&data[..PUMP_SWAP_SELL_EVENT_LOG_SIZE]) {
+            return Some(PumpSwapSellEvent {
+                metadata: Default::default(),
+                timestamp: legacy.timestamp,
+                base_amount_in: legacy.base_amount_in,
+                min_quote_amount_out: legacy.min_quote_amount_out,
+                user_base_token_reserves: legacy.user_base_token_reserves,
+                user_quote_token_reserves: legacy.user_quote_token_reserves,
+                pool_base_token_reserves: legacy.pool_base_token_reserves,
+                pool_quote_token_reserves: legacy.pool_quote_token_reserves,
+                quote_amount_out: legacy.quote_amount_out,
+                lp_fee_basis_points: legacy.lp_fee_basis_points,
+                lp_fee: legacy.lp_fee,
+                protocol_fee_basis_points: legacy.protocol_fee_basis_points,
+                protocol_fee: legacy.protocol_fee,
+                quote_amount_out_without_lp_fee: legacy.quote_amount_out_without_lp_fee,
+                user_quote_amount_out: legacy.user_quote_amount_out,
+                pool: legacy.pool,
+                user: legacy.user,
+                user_base_token_account: legacy.user_base_token_account,
+                user_quote_token_account: legacy.user_quote_token_account,
+                protocol_fee_recipient: legacy.protocol_fee_recipient,
+                protocol_fee_recipient_token_account: legacy.protocol_fee_recipient_token_account,
+                coin_creator: legacy.coin_creator,
+                coin_creator_fee_basis_points: legacy.coin_creator_fee_basis_points,
+                coin_creator_fee: legacy.coin_creator_fee,
+                cashback_fee_basis_points: 0,
+                cashback: 0,
+                buyback_fee_basis_points: 0,
+                buyback_fee: 0,
+                virtual_quote_reserves: 0,
+                can_boost: false,
+                base_supply: 0,
+                base_mint: Default::default(),
+                quote_mint: Default::default(),
+                pool_base_token_account: Default::default(),
+                pool_quote_token_account: Default::default(),
+                coin_creator_vault_ata: Default::default(),
+                coin_creator_vault_authority: Default::default(),
+                base_token_program: Default::default(),
+                quote_token_program: Default::default(),
+            });
+        }
+    }
+    None
 }
 
 // 使用宏生成UnifiedEvent实现，指定需要合并的字段
